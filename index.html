@@ -115,7 +115,8 @@ main{padding-top:14px}
 .paper.narrow .phead{padding-top:34px}
 .paper.narrow .ptr{display:none}
 .margin{position:absolute;top:0;bottom:0;left:calc(var(--ml) + var(--vw) + 24px);right:0;border-left:1px solid var(--rule);
-  background-image:repeating-linear-gradient(to bottom,transparent 0 calc(var(--lh,36px) - 1px),var(--rule) calc(var(--lh,36px) - 1px) var(--lh,36px))}
+  background-image:linear-gradient(to bottom,transparent calc(100% - 1.5px),var(--rule) 0);background-size:100% var(--lh,36px);background-repeat:repeat-y;
+  background-position:0 calc(var(--bl,var(--lh,36px)) + 1.5px - var(--lh,36px))}
 .phead{position:relative;margin-left:var(--ml);width:var(--vw);height:calc(var(--lh,36px) * 4);box-sizing:border-box;padding-top:46px;display:flex;align-items:baseline;gap:14px;font-family:var(--f-text)}
 .pbook{font:600 13px/1 var(--f-ui);letter-spacing:.16em;text-transform:uppercase;color:var(--gilt)}
 .pch{font-weight:600;font-size:60px;line-height:64px;letter-spacing:-.02em}
@@ -644,9 +645,9 @@ const INK_COLORS=[['#1c2025','Mực đen'],['#1f4fa3','Xanh dương'],['#b3261e'
 const PENCIL_COLORS=[['#4a4f57','Chì xám'],['#1c2025','Đen'],['#1f4fa3','Xanh dương'],['#b3261e','Đỏ'],['#2e7d4f','Xanh lá'],['#7a5230','Nâu']];
 const HL_COLORS=[['#ffd43b','Vàng'],['#8ce99a','Xanh lá'],['#ffa8c5','Hồng'],['#91d5ff','Xanh dương'],['#ffc078','Cam'],['#d0bfff','Tím']];
 const PENS={
-  bi:{name:'Bút bi',min:1,max:8,step:.2,colors:INK_COLORS},
-  may:{name:'Bút máy',min:1,max:10,step:.2,colors:INK_COLORS},
-  chi:{name:'Bút chì',min:1,max:8,step:.2,colors:PENCIL_COLORS},
+  bi:{name:'Bút bi',min:.6,max:8,step:.1,colors:INK_COLORS},
+  may:{name:'Bút máy',min:.6,max:10,step:.1,colors:INK_COLORS},
+  chi:{name:'Bút chì',min:.6,max:8,step:.1,colors:PENCIL_COLORS},
   dq:{name:'Dạ quang',min:8,max:40,step:1,colors:HL_COLORS},
   tay:{name:'Tẩy',min:8,max:48,step:1,colors:null}
 };
@@ -724,11 +725,12 @@ function toast(msg){const t=$('#toast');t.textContent=msg;t.hidden=false;clearTi
 const S={tr:'vi1925',b:42,c:3,zoom:1,mode:'read',bible:{},fn:{},curFn:{},fnCount:0,sel:new Set(),markKeys:{},meta:{},tags:[],read:{},scale:1,padScale:1,paperH:900,tops:{0:0},topList:[[0,0]],inkReady:false};
 (function(){const p=LS.get('pos',null);if(p&&TRMAP[p.tr]&&Number.isInteger(p.b)&&BOOKS[p.b]&&Number.isInteger(p.c)&&p.c>=1&&p.c<=VC[p.b].length){S.tr=p.tr;S.b=p.b;S.c=p.c;}S.zoom=1;})();
 const PEN=(function(){
-  const d={tool:'bi',straight:false,finger:false,tools:{bi:{c:'#1c2025',w:2.2},may:{c:'#1f4fa3',w:3},chi:{c:'#4a4f57',w:2},dq:{c:'#ffd43b',w:18},tay:{w:18}}};
+  const d={tool:'bi',straight:false,finger:false,tools:{bi:{c:'#1c2025',w:1.5},may:{c:'#1f4fa3',w:2.2},chi:{c:'#4a4f57',w:1.5},dq:{c:'#ffd43b',w:18},tay:{w:18}}};
+  const OLDW={bi:2.2,may:3,chi:2};
   const s=LS.get('pen',null);
   if(s&&typeof s==='object'){
     if(PENS[s.tool])d.tool=s.tool;d.straight=!!s.straight;d.finger=!!s.finger;
-    for(const k in d.tools){const t=s.tools&&s.tools[k];if(t&&typeof t==='object'){if(typeof t.c==='string'&&/^#[0-9a-f]{6}$/i.test(t.c))d.tools[k].c=t.c;if(isFinite(+t.w))d.tools[k].w=clamp(+t.w,PENS[k].min,PENS[k].max);}}
+    for(const k in d.tools){const t=s.tools&&s.tools[k];if(t&&typeof t==='object'){if(typeof t.c==='string'&&/^#[0-9a-f]{6}$/i.test(t.c))d.tools[k].c=t.c;if(isFinite(+t.w)&&+t.w!==OLDW[k])d.tools[k].w=clamp(+t.w,PENS[k].min,PENS[k].max);}}
   }
   return d;
 })();
@@ -882,9 +884,9 @@ const Store={
 let getStroke=null;
 function pfOpts(t,w,sp,straight){
   if(straight)return{size:t==='may'?w*1.5:w,thinning:0,smoothing:.5,streamline:0,simulatePressure:false,last:true};
-  if(t==='may')return{size:w*1.8,thinning:.68,smoothing:.62,streamline:.42,simulatePressure:sp,last:true,start:{taper:0,cap:true},end:{taper:w*2.5,cap:true}};
-  if(t==='chi')return{size:w,thinning:.35,smoothing:.5,streamline:.3,simulatePressure:sp,last:true};
-  return{size:w,thinning:.18,smoothing:.6,streamline:.38,simulatePressure:sp,last:true};
+  if(t==='may')return{size:w*1.6,thinning:.55,smoothing:.45,streamline:.18,simulatePressure:sp,last:true,start:{taper:0,cap:true},end:{taper:w*1.5,cap:true}};
+  if(t==='chi')return{size:w,thinning:.3,smoothing:.4,streamline:.12,simulatePressure:sp,last:true};
+  return{size:w,thinning:.1,smoothing:.4,streamline:.12,simulatePressure:sp,last:true};
 }
 function outlineD(o){
   const n=o.length;if(n<3)return null;
@@ -976,7 +978,7 @@ class InkSurface{
     if(d.straight){d.end=this.pt(e);if(this.grow)this.grow(d.end[1]);}
     else{
       const evs=e.getCoalescedEvents?e.getCoalescedEvents():[];
-      for(const ev of (evs.length?evs:[e])){const p=this.pt(ev);const l=d.pts[d.pts.length-1];if(Math.abs(p[0]-l[0])+Math.abs(p[1]-l[1])>.3)d.pts.push(p);if(this.grow)this.grow(p[1]);}
+      for(const ev of (evs.length?evs:[e])){const p=this.pt(ev);const l=d.pts[d.pts.length-1];if(Math.abs(p[0]-l[0])+Math.abs(p[1]-l[1])>.12)d.pts.push(p);if(this.grow)this.grow(p[1]);}
     }
     if(!this.raf)this.raf=requestAnimationFrame(()=>{this.raf=0;this.live();});
   }
@@ -1003,7 +1005,7 @@ class InkSurface{
       if(Math.hypot(ex-a[0],ey-a[1])<1.5)return d.t==='dq'?[]:[[a[0],a[1],.5]];
       return[[a[0],a[1],.5],[ex,ey,.5]];
     }
-    return simplify(d.pts,d.t==='dq'?.8:.25);
+    return simplify(d.pts,d.t==='dq'?.8:.12);
   }
   live(){
     const d=this.drawing;if(!d)return;
@@ -1163,6 +1165,8 @@ function measure(){
   const tops={0:0},list=[[0,0]];
   versesEl.querySelectorAll('.v').forEach(v=>{const n=+v.dataset.v;tops[n]=v.offsetTop;list.push([n,v.offsetTop]);});
   S.tops=tops;S.topList=list;
+  {const v1=versesEl.querySelector('.v');paper.style.removeProperty('--bl');
+   if(v1&&S.eff&&S.eff.lay==='w'){const pr=document.createElement('span');pr.style.cssText='display:inline-block;width:0;height:0';(v1.querySelector('.vt')||v1).prepend(pr);const bl=pr.offsetTop;pr.remove();const lh=parseFloat(paper.style.getPropertyValue('--lh'))||36;if(bl>4&&bl<lh)paper.style.setProperty('--bl',bl+'px');}}
   S.paperH=Math.ceil(versesEl.offsetTop+versesEl.offsetHeight+BOTTOM);
   paper.style.height=S.paperH+'px';
   for(const s of [hlSvg,inkSvg]){s.setAttribute('width',PAPER_W);s.setAttribute('height',S.paperH);s.setAttribute('viewBox',`0 0 ${PAPER_W} ${S.paperH}`);}
@@ -1946,7 +1950,7 @@ $('#bkFile').onchange=async e=>{
   };
   row.append(yes,no);box.append(row);
 };
-const APP_VERSION='2026-11-28.2039';
+const APP_VERSION='2026-11-28.2045';
 $('#updBtn').onclick=async()=>{
   const b=$('#updBtn');b.disabled=true;
   try{
