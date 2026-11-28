@@ -351,7 +351,7 @@ body.ui-on .bottombar{transform:none}
 }
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 /* kieu doc lien tren dien thoai: chu tran vien, so cau nho, so chuong lon */
-.paper.narrow.flow{--ml:18px;--vw:364px}
+.paper.narrow.flow{--ml:14px;--vw:372px}
 .paper.flow .phead{height:auto;padding:26px 0 10px;display:block}
 .paper.flow .pch,.paper.flow .ptr{display:none}
 .paper.flow .pbook{font-size:12px}
@@ -361,6 +361,46 @@ body.ui-on .bottombar{transform:none}
 .paper.flow .v[data-v="1"] .vn{display:none}
 .paper.flow .vmark{position:relative;left:auto;top:auto;display:inline-grid;vertical-align:middle;margin-right:3px}
 .paper.flow .v.inote::before{display:none}
+/* dien thoai: bo vien ngoai, nen cung mau trang giay */
+@media (max-width:700px){
+  html,body{background:var(--paper)}
+  body{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+  .paper{box-shadow:none;border-radius:0}
+  .chend,.credit{padding-inline:14px;box-sizing:border-box}
+  #setNav #nbBtn .t,#setNav #pctLabel .t{display:inline}
+  #setNav .status,#setNav #statusText{display:inline-flex}
+}
+/* tab nhu Chrome */
+.tabbar{display:flex;align-items:flex-end;gap:4px;overflow-x:auto;scrollbar-width:none;padding-top:2px;border-top:1px solid var(--line)}
+.tabbar::-webkit-scrollbar{display:none}
+.tab{display:flex;align-items:center;flex:0 0 auto;max-width:210px;border:1px solid var(--line);border-bottom:0;border-radius:9px 9px 0 0;background:var(--chip);margin-bottom:-1px}
+.tab.on{background:var(--paper)}
+.tlab{border:0;background:none;padding:0 6px 0 11px;min-height:32px;font:500 13px var(--f-ui);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.tab.on .tlab{color:var(--ink);font-weight:600}
+.tx{border:0;background:none;width:28px;min-height:32px;cursor:pointer;color:var(--muted);font-size:12px}
+.tadd{flex:none;width:36px;min-height:32px;border:0;background:none;font:500 22px/1 var(--f-ui);color:var(--muted);cursor:pointer}
+.tab:not(:has(.tx)) .tlab{padding-right:11px}
+body.nbtab #nbSheet{inset:auto 0 0 0;top:var(--tabtop,100px);z-index:25;background:var(--bg);padding-top:14px}
+body.nbtab #nbSheet .card{box-shadow:none;background:transparent;padding:0 0 22px;width:min(1100px,100%)}
+body.nbtab #nbSheet [data-close]{display:none}
+body.nbtab #trSel,body.nbtab .seg,body.nbtab #viewBtn,body.nbtab .topbar .group,body.nbtab .bottombar{display:none!important}
+.navgrid{display:flex;flex-wrap:wrap;gap:8px}
+.navgrid .btn{min-height:46px;padding:0 14px}
+/* may tinh bang: thanh tren va thanh but gon mot hang */
+@media (min-width:701px) and (max-width:1180px){
+  .brand span{display:none}
+  .topbar{padding-block:6px;flex-wrap:nowrap}
+  #trSel{flex:1 1 120px;min-width:100px;max-width:240px}
+  .penbar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:10px;padding-block:5px}
+  .penbar::-webkit-scrollbar{display:none}
+  .penbar .tool{width:44px;height:40px}
+  .penbar .tool span,.penbar .sizebox label,#penHint{display:none}
+  .penbar .sw,.penbar .swc{width:26px;height:26px}
+  .penbar .sizebox input{width:96px}
+  .penbar .dotbox{width:36px;height:36px}
+  .penbar .tog{min-height:32px;font-size:12px;padding:0 9px}
+  .penbar>*,.penrow2>*{flex:none}
+}
 </style>
 
 <div class="chrome" id="chrome">
@@ -379,11 +419,9 @@ body.ui-on .bottombar{transform:none}
     </div>
     <button type="button" class="btn iconbtn" id="viewBtn" aria-pressed="true"></button>
     <span class="spacer"></span>
-    <button type="button" class="btn" id="nbBtn"></button>
-    <button type="button" class="btn" id="pctBtn"><span class="ring" id="pctRing"></span><span class="tnum" id="pctLabel">0%</span></button>
-    <button type="button" class="btn iconbtn" id="moreBtn" aria-label="Chữ và trang" title="Chữ và trang"></button>
-    <span class="status" id="status" role="status"><i></i><span id="statusText">Đang kết nối…</span></span>
+    <button type="button" class="btn iconbtn" id="moreBtn" aria-label="Menu: chữ, trang, sổ ghi chú, tiến độ" title="Menu"></button>
   </div>
+  <div class="tabbar" id="tabbar" role="tablist" aria-label="Các tab"></div>
   <div class="penslot" id="penSlot" hidden>
     <div class="penbar" id="penbar" role="toolbar" aria-label="Bút viết">
       <div class="pg" id="toolBtns"></div>
@@ -475,6 +513,14 @@ body.ui-on .bottombar{transform:none}
   <div class="card" role="dialog" aria-modal="true" aria-labelledby="setTitle">
     <div class="cardhead"><h2 id="setTitle">Chữ và trang</h2><button type="button" class="btn primary" data-close>Xong</button></div>
     <div class="setgrid">
+      <div id="setNav"><h3 class="lbl">Sổ ghi chú và tiến độ</h3>
+        <div class="navgrid">
+          <button type="button" class="btn" id="nbBtn"></button>
+          <button type="button" class="btn" id="hlBtn"></button>
+          <button type="button" class="btn" id="pctBtn"><span class="ring" id="pctRing"></span><span class="tnum" id="pctLabel">0%</span></button>
+        </div>
+        <span class="status" id="status" role="status" style="margin-top:8px"><i></i><span id="statusText">Đang kết nối…</span></span>
+      </div>
       <div><h3 class="lbl">Cỡ chữ</h3><div class="sizeset"><button type="button" id="fsDown" aria-label="Chữ nhỏ hơn" style="font-size:16px">A</button><span id="fsVal" class="tnum"></span><button type="button" id="fsUp" aria-label="Chữ lớn hơn" style="font-size:26px">A</button></div></div>
       <div><h3 class="lbl">Giãn dòng</h3><div class="lhrow" id="lhRow"></div></div>
       <div><h3 class="lbl">Kiểu chữ</h3><div class="fontrow" id="fontRow"></div></div>
@@ -561,6 +607,12 @@ body.ui-on .bottombar{transform:none}
   <button type="button" class="btn iconbtn" id="bNext" aria-label="Chương sau"></button>
 </div>
 
+<div class="fnpop" id="tabMenu" role="menu" hidden style="width:min(300px,calc(100vw - 32px))">
+  <div class="extlist" style="margin:2px 0 0">
+    <button type="button" id="tmB">Tab Kinh Thánh mới <small>trang đang đọc</small></button>
+    <button type="button" id="tmN">Tab Sổ suy ngẫm <small>ghi chú, màu tô</small></button>
+  </div>
+</div>
 <div class="toast" id="toast" role="status" hidden></div>
 
 <script>
@@ -1125,7 +1177,7 @@ function layoutScale(){
 async function renderChapter(keepScroll){
   flushInk();
   const token=++renderToken;S.inkReady=false;
-  LS.set('pos',{tr:S.tr,b:S.b,c:S.c});
+  LS.set('pos',{tr:S.tr,b:S.b,c:S.c});tabSync();
   applyTypo(globalEff());S.pageLock=false;
   const tr=TRMAP[S.tr];
   $('#chapLabel').textContent=refCh(S.b,S.c);
@@ -1471,6 +1523,7 @@ $('#noteDone').onclick=closeNote;
 
 /* ---------- notebook ---------- */
 let nbTag='all',nbEditing=false,nbConfirm=null,nbHlColor=null;
+let TABS=[],ACT=null,LASTB=null;
 function hlRuns(){
   const out=[];
   for(const k in S.meta){
@@ -1647,10 +1700,11 @@ function setMode(m){
 const SHEETS=['booksSheet','noteSheet','ptSheet','nbSheet','progSheet','setSheet','cmpSheet'];
 function showSheet(id){$('#'+id).hidden=false;document.body.classList.add('sheet-open');}
 function afterSheet(){if(SHEETS.every(id=>$('#'+id).hidden))document.body.classList.remove('sheet-open');}
-function closeSheets(){if(!$('#noteSheet').hidden)closeNote();SHEETS.forEach(id=>{$('#'+id).hidden=true;});afterSheet();}
+function closeSheets(){if(!$('#noteSheet').hidden)closeNote();SHEETS.forEach(id=>{$('#'+id).hidden=true;});document.body.classList.remove('nbtab');tabsAfterClose();afterSheet();}
+const inNbTab=()=>document.body.classList.contains('nbtab');
 SHEETS.forEach(id=>{
   const sh=$('#'+id);
-  sh.addEventListener('click',e=>{if(e.target===sh){if(id==='noteSheet')closeNote();else{sh.hidden=true;afterSheet();}}});
+  sh.addEventListener('click',e=>{if(id==='nbSheet'&&inNbTab())return;if(e.target===sh){if(id==='noteSheet')closeNote();else{sh.hidden=true;afterSheet();}}});
   sh.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>{sh.hidden=true;afterSheet();}));
 });
 function refreshMeta(){
@@ -1892,7 +1946,7 @@ $('#bkFile').onchange=async e=>{
   };
   row.append(yes,no);box.append(row);
 };
-const APP_VERSION='2026-11-28.1914';
+const APP_VERSION='2026-11-28.2039';
 $('#updBtn').onclick=async()=>{
   const b=$('#updBtn');b.disabled=true;
   try{
@@ -1925,8 +1979,10 @@ $('#setExt').onclick=()=>{closeSheets();openExt($('#moreBtn'));};
 $('#modeRead').onclick=()=>setMode('read');
 $('#modePen').onclick=()=>setMode('pen');
 $('#penDone').onclick=()=>setMode('read');
-$('#nbBtn').onclick=()=>{nbEditing=false;nbConfirm=null;renderNotebook();showSheet('nbSheet');};
-$('#pctBtn').onclick=()=>{renderProgress();showSheet('progSheet');};
+$('#nbBtn').onclick=()=>{$('#setSheet').hidden=true;afterSheet();nbEditing=false;nbConfirm=null;nbTag='all';openTab('nb');};
+$('#hlBtn').innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 20h16M6 15l7-9 4 3-6 9z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg><span class="t">Câu đã tô màu</span>';
+$('#hlBtn').onclick=()=>{$('#setSheet').hidden=true;afterSheet();nbEditing=false;nbConfirm=null;nbTag='hl';openTab('nb');};
+$('#pctBtn').onclick=()=>{$('#setSheet').hidden=true;afterSheet();renderProgress();showSheet('progSheet');};
 $('#readBtn').onclick=()=>toggleRead(S.b,S.c);
 versesEl.addEventListener('click',e=>{
   if(S.mode!=='read')return;
@@ -2052,7 +2108,7 @@ document.addEventListener('pointerdown',e=>{
   if(npOpen&&!e.target.closest('#npPop')&&!e.target.closest('.vmark'))closeNp();
 });
 window.addEventListener('scroll',()=>{if(fnEl)closeFn();if(extOpen)closeExt();if(npOpen)closeNp();},{passive:true});
-window.addEventListener('resize',()=>{placeUI();if(!S.pageLock&&versesEl.childElementCount&&curLay()!==S.eff.lay)reflow(globalEff(),renderToken);else layoutScale();if(!$('#noteSheet').hidden)layoutPad();updateDot();});
+window.addEventListener('resize',()=>{placeUI();if(!S.pageLock&&versesEl.childElementCount&&curLay()!==S.eff.lay)reflow(globalEff(),renderToken);else layoutScale();if(!$('#noteSheet').hidden)layoutPad();updateDot();sizeNbTab();});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){flushInk();saveNote();}});
 window.addEventListener('pagehide',()=>{flushInk();saveNote();});
 document.addEventListener('keydown',e=>{
@@ -2064,13 +2120,104 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&extOpen){closeExt();return;}
   if(e.key==='Escape'&&npOpen){closeNp();return;}
   if(e.key==='Escape'&&S.sel.size&&SHEETS.every(id=>$('#'+id).hidden)){clearSel();return;}
-  if(e.key==='Escape'){if(!$('#noteSheet').hidden)closeNote();else{SHEETS.forEach(id=>{$('#'+id).hidden=true;});afterSheet();}return;}
+  if(e.key==='Escape'){if(!$('#noteSheet').hidden)closeNote();else{SHEETS.forEach(id=>{if(id==='nbSheet'&&inNbTab())return;$('#'+id).hidden=true;});afterSheet();}return;}
   if(SHEETS.some(id=>!$('#'+id).hidden))return;
   if(e.key==='ArrowLeft'){const p=prevOf(S.b,S.c);if(p)go(p[0],p[1]);}
   if(e.key==='ArrowRight'){const n=nextOf(S.b,S.c);if(n)go(n[0],n[1]);}
 });
 
+/* ---------- tab nhu Chrome ---------- */
+function tabTitle(t){return t.k==='nb'?'Sổ suy ngẫm':`${BOOKS[t.b][1]} ${t.c} · ${cmpAb(t.tr)}`;}
+const tabById=id=>TABS.find(t=>t.id===id);
+const isBibleTab=t=>t&&t.k==='b';
+function tabsSave(){LS.set('tabs',{list:TABS.map(t=>t.k==='nb'?{id:t.id,k:'nb'}:{id:t.id,k:'b',tr:t.tr,b:t.b,c:t.c}),act:ACT});}
+function tabsInit(){
+  const raw=LS.get('tabs',null);let list=[],nb=false;
+  if(raw&&Array.isArray(raw.list))raw.list.forEach(t=>{
+    if(!t||typeof t.id!=='string'||list.length>=12)return;
+    if(t.k==='nb'&&!nb){nb=true;list.push({id:t.id,k:'nb'});}
+    else if(t.k==='b'&&TRMAP[t.tr]&&Number.isInteger(t.b)&&BOOKS[t.b]&&Number.isInteger(t.c)&&t.c>=1&&t.c<=VC[t.b].length)list.push({id:t.id,k:'b',tr:t.tr,b:t.b,c:t.c});
+  });
+  if(!list.some(isBibleTab))list.unshift({id:'t'+rid(),k:'b',tr:S.tr,b:S.b,c:S.c});
+  TABS=list;
+  const a=raw&&list.find(t=>t.id===raw.act&&isBibleTab(t));const t=a||list.find(isBibleTab);
+  ACT=t.id;LASTB=t.id;S.tr=t.tr;S.b=t.b;S.c=t.c;
+}
+function tabSync(){const t=tabById(ACT);if(isBibleTab(t)){t.tr=S.tr;t.b=S.b;t.c=S.c;LASTB=t.id;}tabsSave();renderTabs();}
+function sizeNbTab(){if(!inNbTab())return;const r=chromeEl.getBoundingClientRect();document.documentElement.style.setProperty('--tabtop',Math.max(0,Math.round(r.bottom))+'px');}
+function renderTabs(){
+  const bar=$('#tabbar');if(!bar)return;bar.textContent='';
+  const nBible=TABS.filter(isBibleTab).length;
+  TABS.forEach(t=>{
+    const on=t.id===ACT;const d=mk('div','tab'+(on?' on':''));d.setAttribute('role','tab');d.setAttribute('aria-selected',on?'true':'false');
+    const lab=mk('button','tlab',tabTitle(t));lab.type='button';lab.title=tabTitle(t);lab.onclick=()=>activateTab(t.id);d.append(lab);
+    if(TABS.length>1&&(t.k==='nb'||nBible>1)){const x=mk('button','tx','✕');x.type='button';x.setAttribute('aria-label','Đóng tab '+tabTitle(t));x.onclick=e=>{e.stopPropagation();closeTab(t.id);};d.append(x);}
+    bar.append(d);
+  });
+  const add=mk('button','tadd','+');add.type='button';add.id='tabAdd';add.setAttribute('aria-label','Mở tab mới');add.onclick=e=>{e.stopPropagation();toggleTabMenu(add);};bar.append(add);
+  const cur=bar.querySelector('.tab.on');if(cur&&cur.scrollIntoView)cur.scrollIntoView({block:'nearest',inline:'nearest'});
+  sizeNbTab();
+}
+async function activateTab(id){
+  const t=tabById(id);if(!t||id===ACT)return;closeTabMenu();
+  const cur=tabById(ACT);if(isBibleTab(cur))cur.y=window.scrollY;
+  if(t.k==='nb'){
+    flushInk();closeFn();closeNp();closeExt();if(S.mode==='pen')setMode('read');clearSel();
+    ACT=id;document.body.classList.add('nbtab');renderNotebook();showSheet('nbSheet');if(NARROW())setUI(true);
+    tabsSave();renderTabs();return;
+  }
+  const fromNb=inNbTab();
+  if(fromNb){$('#nbSheet').hidden=true;document.body.classList.remove('nbtab');afterSheet();}
+  ACT=id;LASTB=id;
+  const same=S.tr===t.tr&&S.b===t.b&&S.c===t.c;
+  S.tr=t.tr;S.b=t.b;S.c=t.c;S.noUiUntil=Date.now()+700;
+  tabsSave();renderTabs();
+  if(!(fromNb&&same)){await renderChapter(true);window.scrollTo(0,t.y||0);}
+}
+function openTab(kind){
+  closeTabMenu();
+  if(kind==='nb'){let t=TABS.find(x=>x.k==='nb');if(!t){t={id:'t'+rid(),k:'nb'};TABS.push(t);}if(ACT===t.id){renderNotebook();return;}return activateTab(t.id);}
+  if(TABS.length>=12){toast('Đã mở tối đa 12 tab. Hãy đóng bớt tab.');return;}
+  if(inNbTab()){}
+  const base=tabById(LASTB)||TABS.find(isBibleTab);
+  const t={id:'t'+rid(),k:'b',tr:base.tr,b:base.b,c:base.c};
+  const at=TABS.findIndex(x=>x.id===ACT);TABS.splice(at+1,0,t);
+  return activateTab(t.id);
+}
+function closeTab(id){
+  const i=TABS.findIndex(t=>t.id===id);if(i<0||TABS.length<=1)return;
+  const t=TABS[i];if(isBibleTab(t)&&TABS.filter(isBibleTab).length<=1)return;
+  const wasAct=id===ACT;
+  if(wasAct&&t.k==='nb'){TABS.splice(i,1);$('#nbSheet').hidden=true;document.body.classList.remove('nbtab');afterSheet();ACT=null;const b=tabById(LASTB)||TABS.find(isBibleTab);ACT=b.id;LASTB=b.id;tabsSave();renderTabs();return;}
+  if(wasAct){
+    const cand=TABS.filter((x,j)=>j!==i&&isBibleTab(x));
+    const nxt=cand.find(x=>TABS.indexOf(x)>i)||cand[cand.length-1];
+    TABS.splice(i,1);ACT=null;activateTab(nxt.id);return;
+  }
+  TABS.splice(i,1);if(LASTB===id){const b=TABS.find(isBibleTab);LASTB=b.id;}
+  tabsSave();renderTabs();
+}
+function tabsAfterClose(){
+  const cur=tabById(ACT);if(!cur||cur.k!=='nb')return;
+  const t=tabById(LASTB)&&isBibleTab(tabById(LASTB))?tabById(LASTB):TABS.find(isBibleTab);
+  ACT=t.id;LASTB=t.id;
+  if(t.tr!==S.tr||t.b!==S.b||t.c!==S.c){S.tr=t.tr;S.b=t.b;S.c=t.c;renderChapter(true);}
+  tabsSave();renderTabs();
+}
+let tabMenuOpen=false;
+function closeTabMenu(){if(!tabMenuOpen)return;tabMenuOpen=false;$('#tabMenu').hidden=true;}
+function toggleTabMenu(btn){
+  if(tabMenuOpen){closeTabMenu();return;}
+  const p=$('#tabMenu');p.hidden=false;tabMenuOpen=true;
+  const r=btn.getBoundingClientRect(),vw=document.documentElement.clientWidth;
+  p.style.left=Math.max(8,Math.min(r.left,vw-p.offsetWidth-8))+'px';p.style.top=(r.bottom+6)+'px';
+}
+$('#tmB').onclick=()=>openTab('b');
+$('#tmN').onclick=()=>openTab('nb');
+document.addEventListener('pointerdown',e=>{if(tabMenuOpen&&!e.target.closest('#tabMenu')&&!e.target.closest('#tabAdd'))closeTabMenu();});
+
 /* ---------- boot ---------- */
+tabsInit();
 applyTheme(S.theme);applyTypo(globalEff());placeUI();
 setStatus('conn');setMode('read');setView(LS.get('view','med'));updatePct();renderChapter();
 if(!window.claude&&'serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});}
