@@ -385,6 +385,10 @@ body.nbtab #nbSheet{inset:auto 0 0 0;top:var(--tabtop,100px);z-index:25;backgrou
 body.nbtab #nbSheet .card{box-shadow:none;background:transparent;padding:0 0 22px;width:min(1100px,100%)}
 body.nbtab #nbSheet [data-close]{display:none}
 body.nbtab #trSel,body.nbtab .seg,body.nbtab #viewBtn,body.nbtab .topbar .group,body.nbtab .bottombar{display:none!important}
+.newgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.newgrid label{display:flex;flex-direction:column;gap:4px;font:600 12px var(--f-ui);color:var(--muted)}
+.newgrid label:first-child{grid-column:1/-1}
+.newgrid .sel{width:100%;font-size:15px}
 .navgrid{display:flex;flex-wrap:wrap;gap:8px}
 .navgrid .btn{min-height:46px;padding:0 14px}
 /* may tinh bang: thanh tren va thanh but gon mot hang */
@@ -563,10 +567,24 @@ body.nbtab #trSel,body.nbtab .seg,body.nbtab #viewBtn,body.nbtab .topbar .group,
 
 <div class="sheet" id="nbSheet" hidden>
   <div class="card" role="dialog" aria-modal="true" aria-labelledby="nbTitle">
-    <div class="cardhead"><div><h2 id="nbTitle">Sổ suy ngẫm</h2><div class="sub" id="nbSub"></div></div><button type="button" class="btn iconbtn" data-close aria-label="Đóng">✕</button></div>
+    <div class="cardhead"><div><h2 id="nbTitle">Sổ suy ngẫm</h2><div class="sub" id="nbSub"></div></div><div style="display:flex;gap:8px;align-items:center"><button type="button" class="btn primary" id="nbAdd" aria-label="Thêm suy ngẫm mới">+ Suy ngẫm mới</button><button type="button" class="btn iconbtn" data-close aria-label="Đóng">✕</button></div></div>
     <div class="nbtools" id="nbTools"></div>
     <div id="nbEdit" hidden></div>
     <div id="nbList"></div>
+  </div>
+</div>
+
+<div class="sheet" id="newSheet" hidden>
+  <div class="card narrow" role="dialog" aria-modal="true" aria-labelledby="newTitle">
+    <div class="cardhead"><div><h2 id="newTitle">Suy ngẫm mới</h2><div class="sub">Chọn đoạn Kinh Thánh bạn đang suy ngẫm. Câu sẽ hiện trong ghi chú.</div></div><button type="button" class="btn iconbtn" data-close aria-label="Đóng">✕</button></div>
+    <div class="newgrid">
+      <label>Sách<select id="nwBook" class="sel"></select></label>
+      <label>Chương<select id="nwCh" class="sel"></select></label>
+      <label>Từ câu<select id="nwFrom" class="sel"></select></label>
+      <label>Đến câu<select id="nwTo" class="sel"></select></label>
+    </div>
+    <blockquote class="vquote" id="nwPrev"></blockquote>
+    <div class="cardfoot"><span class="hint" id="nwRef"></span><button type="button" class="btn primary" id="nwGo">Bắt đầu suy ngẫm</button></div>
   </div>
 </div>
 
@@ -1465,15 +1483,16 @@ function openNoteForSel(){
   const same=noteKeysIn(S.b,S.c).find(k=>{const x=noteVs(S.meta[k]);return x.length===vs.length&&x.every((v,i)=>v===vs[i]);});
   if(openNoteKey(same||null,vs)!==false)clearSel();
 }
-function openNoteKey(key,vsNew){
+function openNoteKey(key,vsNew,bb,cc){
   if(!Store.ready||!Store.isLoaded('meta')||!Store.isLoaded('tags')){toast('Đang tải ghi chú cũ, bạn thử lại sau giây lát.');return false;}
   const m=key?S.meta[key]:null;const vs=m?noteVs(m):(vsNew||[]);if(!vs.length)return false;
+  const B=bb!=null?bb:(m&&bookOf(m)>=0?bookOf(m):S.b),C=cc!=null?cc:(m&&Number.isInteger(m.c)?m.c:S.c);
   flushInk();
-  const bid=BOOKS[S.b][0];if(!key)key=`vn:${bid}:${S.c}:${vs[0]}-${rid()}`;
-  note={key,ikey:'vni'+key.slice(2),b:S.b,c:S.c,v:vs[0],vs,tags:m&&Array.isArray(m.tags)?m.tags.slice():[],text:m&&typeof m.text==='string'?m.text:'',created:(m&&m.created)||Date.now(),loaded:false,dirty:false};
+  const bid=BOOKS[B][0];if(!key)key=`vn:${bid}:${C}:${vs[0]}-${rid()}`;
+  note={key,ikey:'vni'+key.slice(2),b:B,c:C,v:vs[0],vs,tags:m&&Array.isArray(m.tags)?m.tags.slice():[],text:m&&typeof m.text==='string'?m.text:'',created:(m&&m.created)||Date.now(),loaded:false,dirty:false};
   $('#noteText').value=note.text;
-  $('#noteRef').textContent='Ghi chú '+refVs(S.b,S.c,vs);$('#noteTr').textContent=TRMAP[S.tr].name;
-  $('#noteVerse').innerHTML=vs.map(v=>`<span class="qv">${v}</span>${fmtVerse(verseText(S.b,S.c,v))}`).join(' ');
+  $('#noteRef').textContent='Ghi chú '+refVs(B,C,vs);$('#noteTr').textContent=TRMAP[S.tr].name;
+  $('#noteVerse').innerHTML=vs.map(v=>`<span class="qv">${v}</span>${fmtVerse(verseText(B,C,v))}`).join(' ');
   loadNoteInk(key,m);
 }
 async function loadNoteInk(key,m){
@@ -1701,7 +1720,7 @@ function setMode(m){
   if(m==='pen'){S.sel.clear();closeFn();closeNp();if(NARROW())setUI(true);}
   renderSel();renderPagebar();
 }
-const SHEETS=['booksSheet','noteSheet','ptSheet','nbSheet','progSheet','setSheet','cmpSheet'];
+const SHEETS=['booksSheet','noteSheet','ptSheet','nbSheet','progSheet','setSheet','cmpSheet','newSheet'];
 function showSheet(id){$('#'+id).hidden=false;document.body.classList.add('sheet-open');}
 function afterSheet(){if(SHEETS.every(id=>$('#'+id).hidden))document.body.classList.remove('sheet-open');}
 function closeSheets(){if(!$('#noteSheet').hidden)closeNote();SHEETS.forEach(id=>{$('#'+id).hidden=true;});document.body.classList.remove('nbtab');tabsAfterClose();afterSheet();}
@@ -1950,7 +1969,7 @@ $('#bkFile').onchange=async e=>{
   };
   row.append(yes,no);box.append(row);
 };
-const APP_VERSION='2026-11-28.2045';
+const APP_VERSION='2026-11-28.2053';
 $('#updBtn').onclick=async()=>{
   const b=$('#updBtn');b.disabled=true;
   try{
@@ -2129,6 +2148,38 @@ document.addEventListener('keydown',e=>{
   if(e.key==='ArrowLeft'){const p=prevOf(S.b,S.c);if(p)go(p[0],p[1]);}
   if(e.key==='ArrowRight'){const n=nextOf(S.b,S.c);if(n)go(n[0],n[1]);}
 });
+
+/* ---------- suy ngam moi: chon doan Kinh Thanh ---------- */
+function nwFill(sel,n,cur){sel.textContent='';for(let i=1;i<=n;i++){const o=document.createElement('option');o.value=i;o.textContent=i;sel.append(o);}sel.value=String(Math.min(Math.max(1,cur),n));}
+function nwState(){return{b:+$('#nwBook').value,c:+$('#nwCh').value,v1:+$('#nwFrom').value,v2:+$('#nwTo').value};}
+function nwPreview(){
+  const s=nwState();const vs=[];for(let v=s.v1;v<=s.v2;v++)vs.push(v);
+  $('#nwRef').textContent=refVs(s.b,s.c,vs);
+  const q=vs.slice(0,30).map(v=>{const t=verseText(s.b,s.c,v);return t?`<span class="qv">${v}</span>${fmtVerse(t)}`:'';}).join(' ');
+  $('#nwPrev').innerHTML=q+(vs.length>30?' …':'');
+}
+function nwChange(level){
+  let s=nwState();
+  if(level==='book'){nwFill($('#nwCh'),VC[s.b].length,1);s=nwState();}
+  if(level==='book'||level==='ch'){const n=VC[s.b][s.c-1];nwFill($('#nwFrom'),n,1);nwFill($('#nwTo'),n,1);s=nwState();}
+  if(level==='from'&&s.v2<s.v1)$('#nwTo').value=String(s.v1);
+  if(level==='to'&&s.v2<s.v1)$('#nwFrom').value=String(s.v2);
+  nwPreview();
+}
+function openNewNote(){
+  const base=tabById(LASTB)||{b:S.b,c:S.c};
+  const sel=$('#nwBook');if(!sel.options.length){const en=TRMAP[S.tr].lang==='en';BOOKS.forEach((bk,i)=>{const o=document.createElement('option');o.value=i;o.textContent=en?bk[2]:bk[1];sel.append(o);});}
+  sel.value=String(base.b);nwFill($('#nwCh'),VC[base.b].length,base.c);
+  const n=VC[base.b][base.c-1];nwFill($('#nwFrom'),n,1);nwFill($('#nwTo'),n,1);
+  nwPreview();showSheet('newSheet');
+}
+$('#nwBook').onchange=()=>nwChange('book');$('#nwCh').onchange=()=>nwChange('ch');$('#nwFrom').onchange=()=>nwChange('from');$('#nwTo').onchange=()=>nwChange('to');
+$('#nbAdd').onclick=openNewNote;
+$('#nwGo').onclick=()=>{
+  const s=nwState();const vs=[];for(let v=s.v1;v<=s.v2;v++)vs.push(v);
+  $('#newSheet').hidden=true;afterSheet();
+  if(openNoteKey(null,vs,s.b,s.c)===false)showSheet('newSheet');
+};
 
 /* ---------- tab nhu Chrome ---------- */
 function tabTitle(t){return t.k==='nb'?'Sổ suy ngẫm':`${BOOKS[t.b][1]} ${t.c} · ${cmpAb(t.tr)}`;}
