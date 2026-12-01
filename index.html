@@ -427,6 +427,30 @@ body.ui-on .bottombar{transform:none}
 .srtxt mark{background:color-mix(in srgb,var(--gilt) 38%,transparent);color:inherit;border-radius:3px;padding:0 1px}
 #searchSheet .card{min-height:min(720px,100%)}
 @media (max-width:700px){#searchSheet{padding:0}#searchSheet .card{border-radius:0;min-height:100%;width:100%}}
+/* ghi chu kien thuc */
+.knmark{position:relative;display:inline-grid;place-items:center;min-width:20px;height:20px;margin-left:6px;vertical-align:middle;border:0;border-radius:10px;background:color-mix(in srgb,var(--gilt) 24%,transparent);color:var(--gilt);cursor:pointer;padding:0 3px;font:700 11px/1 var(--f-ui)}
+.knmark::after{content:"";position:absolute;inset:-10px}
+.knmark svg{width:12px;height:12px}
+#knPop{width:min(380px,calc(100vw - 24px));max-height:70vh;overflow:auto}
+.kntools{display:flex;flex-direction:column;gap:8px}
+.knquote{margin:0;padding:4px 10px;border-left:3px solid var(--gilt);font:15px/1.5 var(--f-text);color:var(--muted);max-height:5.2em;overflow:auto}
+.knitem{display:flex;gap:6px;align-items:flex-start}
+.knitem textarea{flex:1;min-width:0;min-height:64px;resize:vertical;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);padding:8px 10px;font:16px/1.5 var(--f-text)}
+.knitem .btn{min-height:36px;padding:0 10px}
+/* hoi dap Gemini */
+.aicard{min-height:min(760px,100%)}
+.aititle{flex:1;min-width:0;display:flex;flex-direction:column}
+.aititle .sub{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#aiMsgs{flex:1;display:flex;flex-direction:column;gap:10px;padding:4px 0 8px}
+.aimsg{max-width:92%;padding:10px 12px;border-radius:12px;font:16px/1.6 var(--f-text);white-space:normal;overflow-wrap:anywhere}
+.aimsg.u{align-self:flex-end;background:var(--accent);color:var(--on-accent);border-bottom-right-radius:4px}
+.aimsg.m{align-self:flex-start;background:var(--paper);border:1px solid var(--line);border-bottom-left-radius:4px}
+.aimsg.err{border-color:var(--danger);color:var(--danger)}
+.aimsg .note{display:block;margin-top:8px;font:12px/1.4 var(--f-ui);color:var(--muted)}
+.aibar{position:sticky;bottom:0;display:flex;gap:8px;align-items:flex-end;background:var(--panel);padding:8px 0 4px}
+#aiInput{flex:1;min-width:0;max-height:140px;resize:none;border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);padding:10px 12px;font:16px/1.4 var(--f-ui)}
+@media (max-width:700px){#aiSheet{padding:0}#aiSheet .card{border-radius:0;min-height:100%;width:100%}}
+.tab.dragging{opacity:.9;box-shadow:var(--shadow);transform:translateY(-2px);z-index:2}
 /* mau giao dien: dai cuon ngang */
 .themes{display:flex!important;overflow-x:auto;gap:10px;padding:2px 2px 8px;scroll-snap-type:x proximity;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
 .themes .tht{flex:0 0 76px;scroll-snap-align:start}
@@ -646,6 +670,18 @@ body.kbmode #penbar{display:none}
   </div>
 </div>
 
+<div class="sheet" id="aiSheet" hidden>
+  <div class="card aicard" role="dialog" aria-modal="true" aria-label="Hỏi đáp Kinh Thánh">
+    <div class="srhead">
+      <button type="button" class="btn iconbtn ghost" id="aiBack" aria-label="Đóng"></button>
+      <div class="aititle"><b>Hỏi đáp Kinh Thánh</b><span id="aiCtx" class="sub"></span></div>
+      <button type="button" class="btn ghost" id="aiClear">Xóa hội thoại</button>
+    </div>
+    <div id="aiMsgs"></div>
+    <div class="aibar"><textarea id="aiInput" rows="1" placeholder="Hỏi về câu hoặc đoạn đang đọc…" aria-label="Câu hỏi"></textarea><button type="button" class="btn primary" id="aiSend">Gửi</button></div>
+  </div>
+</div>
+
 <div class="sheet" id="styleSheet" hidden>
   <div class="card narrow" role="dialog" aria-modal="true" aria-labelledby="styleTitle">
     <div class="cardhead"><h2 id="styleTitle">Kiểu trang</h2><button type="button" class="btn iconbtn" data-close aria-label="Đóng">✕</button></div>
@@ -669,6 +705,7 @@ body.kbmode #penbar{display:none}
         <div class="navgrid">
           <button type="button" class="btn" id="nbBtn"></button>
           <button type="button" class="btn" id="hlBtn"></button>
+          <button type="button" class="btn" id="aiBtn">Hỏi đáp Kinh Thánh</button>
           <button type="button" class="btn" id="pctBtn"><span class="ring" id="pctRing"></span><span class="tnum" id="pctLabel">0%</span></button>
         </div>
         <span class="status" id="status" role="status" style="margin-top:8px"><i></i><span id="statusText">Đang kết nối…</span></span>
@@ -681,6 +718,16 @@ body.kbmode #penbar{display:none}
       <div><h3 class="lbl">Trang này</h3>
         <div class="lhrow" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button type="button" id="setTags">Gắn thẻ cho trang</button><button type="button" id="setExt">Mở ở bản khác</button></div>
       </div>
+      <details id="aiBox" class="setdet"><summary class="lbl">Hỏi đáp Kinh Thánh với Gemini</summary>
+        <p class="hint">Gemini trả lời ngay trong app. Cần một khóa API miễn phí của Google: mở trang bên dưới, đăng nhập bằng Gmail, bấm tạo khóa, rồi dán vào đây. Khóa chỉ lưu trên máy này.</p>
+        <label for="aiKey" class="hint">Khóa API Gemini</label>
+        <input id="aiKey" class="sinput" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="dán khóa (bắt đầu bằng AIza…)">
+        <label for="aiModel" class="hint">Mô hình</label>
+        <select id="aiModel" class="sel" style="width:100%;margin:4px 0 10px"></select>
+        <div class="lhrow" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button type="button" id="aiSave">Lưu khóa</button><button type="button" id="aiOff">Xóa khóa</button></div>
+        <p class="hint" id="aiMsg" style="margin-top:8px"></p>
+        <p class="hint" style="margin-top:6px"><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Mở trang tạo khóa Gemini (đăng nhập bằng Gmail)</a></p>
+      </details>
       <details id="syncBox" class="setdet"><summary class="lbl">Đồng bộ qua GitHub</summary>
         <p class="hint" id="syncHint" style="margin-bottom:8px"></p>
         <label for="syncRepo" class="hint">Kho riêng tư (tên-người-dùng/tên-kho)</label>
@@ -764,6 +811,8 @@ body.kbmode #penbar{display:none}
   <div class="selcolors" id="selColors" role="group" aria-label="Tô màu nhanh"></div>
   <button type="button" class="btn primary" id="selNote">Tạo ghi chú</button>
   <button type="button" class="btn" id="selCmp">So sánh</button>
+  <button type="button" class="btn" id="selKn">Kiến thức</button>
+  <button type="button" class="btn" id="selAi">Hỏi Gemini</button>
   <button type="button" class="btn" id="selCopy">Sao chép</button>
   <button type="button" class="btn iconbtn" id="selClear" aria-label="Bỏ chọn">✕</button>
 </div>
@@ -785,6 +834,7 @@ body.kbmode #penbar{display:none}
     <button type="button" id="noteDel" data-keep="1" class="danger">Xóa ghi chú này</button>
   </div>
 </div>
+<div class="fnpop" id="knPop" role="dialog" aria-label="Ghi chú kiến thức" hidden></div>
 <div class="fnpop" id="tabMenu" role="menu" hidden style="width:min(300px,calc(100vw - 32px))">
   <div class="extlist" style="margin:2px 0 0">
     <button type="button" id="tmB">Tab Kinh Thánh mới <small>trang đang đọc</small></button>
@@ -965,7 +1015,7 @@ const IDB={
     }catch(e){}
   }
 };
-const DOC_KEY=/^(pg|vn|vni|ink|hl):[^\s]{1,200}$|^(tags|progress)$/;
+const DOC_KEY=/^(pg|vn|vni|ink|hl|kn):[^\s]{1,200}$|^(tags|progress)$/;
 const PREF_KEYS=['pen','typo','ptheme','view','pos'];
 const Store={
   ready:false,cloud:false,col:null,q:new Map(),busy:0,failed:false,
@@ -1015,11 +1065,11 @@ const Store={
     try{
       if(IDB.db){
         for(const k of await IDB.keys()){
-          if(/^(pg|vn|hl):/.test(k)){const v=await IDB.get(k);if(v&&typeof v==='object')m[k]=v;}
+          if(/^(pg|vn|hl|kn):/.test(k)){const v=await IDB.get(k);if(v&&typeof v==='object')m[k]=v;}
           else if(k==='tags')tags=await IDB.get(k);else if(k==='progress')prog=await IDB.get(k);
         }
       }else{
-        for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf('ktsn.doc.')===0){const id=k.slice(9);if(/^(pg|vn|hl):/.test(id)){try{m[id]=JSON.parse(localStorage.getItem(k));}catch(e){}}}}
+        for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf('ktsn.doc.')===0){const id=k.slice(9);if(/^(pg|vn|hl|kn):/.test(id)){try{m[id]=JSON.parse(localStorage.getItem(k));}catch(e){}}}}
         tags=LS.get('doc.tags',null);prog=LS.get('doc.progress',null);
       }
     }catch(e){toast('Chưa đọc được ghi chú đã lưu trên máy này.');}
@@ -1069,9 +1119,9 @@ const Store={
 let getStroke=null;
 function pfOpts(t,w,sp,straight){
   if(straight)return{size:t==='may'?w*1.5:w,thinning:0,smoothing:.5,streamline:0,simulatePressure:false,last:true};
-  if(t==='may')return{size:w*1.6,thinning:.55,smoothing:.45,streamline:.18,simulatePressure:sp,last:true,start:{taper:0,cap:true},end:{taper:w*1.5,cap:true}};
-  if(t==='chi')return{size:w,thinning:.3,smoothing:.4,streamline:.12,simulatePressure:sp,last:true};
-  return{size:w,thinning:.1,smoothing:.4,streamline:.12,simulatePressure:sp,last:true};
+  if(t==='may')return{size:w*1.6,thinning:.55,smoothing:.25,streamline:.08,simulatePressure:sp,last:true,start:{taper:0,cap:true},end:{taper:w*1.5,cap:true}};
+  if(t==='chi')return{size:w,thinning:.3,smoothing:.15,streamline:.05,simulatePressure:sp,last:true};
+  return{size:w,thinning:.1,smoothing:.15,streamline:.05,simulatePressure:sp,last:true};
 }
 function outlineD(o){
   const n=o.length;if(n<3)return null;
@@ -1129,7 +1179,7 @@ class InkSurface{
     cap.addEventListener('contextmenu',e=>e.preventDefault());
     cap.addEventListener('touchstart',e=>{if(this.enabled())e.preventDefault();},{passive:false});
   }
-  pt(e){const r=this.box.getBoundingClientRect();const s=this.scale();const p=e.pointerType==='pen'?(e.pressure||.5):.5;return[(e.clientX-r.left)/s,(e.clientY-r.top)/s,clamp(p,.05,1)];}
+  pt(e){const r=this.box.getBoundingClientRect();const s=this.scale();const p=e.pointerType==='pen'?(e.pressure||.5):.5;return[Math.round((e.clientX-r.left)/s*10)/10,Math.round((e.clientY-r.top)/s*10)/10,clamp(p,.05,1)];}
   down(e){
     if(this.flingRaf){cancelAnimationFrame(this.flingRaf);this.flingRaf=0;}
     if(!this.enabled())return;
@@ -1178,7 +1228,7 @@ class InkSurface{
     if(d.straight){d.end=this.pt(e);if(this.grow)this.grow(d.end[1]);}
     else{
       const evs=e.getCoalescedEvents?e.getCoalescedEvents():[];
-      for(const ev of (evs.length?evs:[e])){if(ev.pointerType==='pen'&&ev.pressure===0&&ev.buttons===0)continue;const p=this.pt(ev);const l=d.pts[d.pts.length-1];if(Math.abs(p[0]-l[0])+Math.abs(p[1]-l[1])>.12)d.pts.push(p);if(this.grow)this.grow(p[1]);}
+      for(const ev of (evs.length?evs:[e])){if(ev.pointerType==='pen'&&ev.pressure===0&&ev.buttons===0)continue;const p=this.pt(ev);const l=d.pts[d.pts.length-1];if(Math.abs(p[0]-l[0])+Math.abs(p[1]-l[1])>.05)d.pts.push(p);if(this.grow)this.grow(p[1]);}
     }
     if(!this.raf)this.raf=requestAnimationFrame(()=>{this.raf=0;this.live();});
   }
@@ -1193,6 +1243,7 @@ class InkSurface{
     const d=this.drawing;if(!d||e.pointerId!==d.id)return;
     this.drawing=null;if(this.raf){cancelAnimationFrame(this.raf);this.raf=0;}
     if(d.el)d.el.remove();
+    if(!d.straight&&!cancel){const fp=this.pt(e);const l=d.pts[d.pts.length-1];fp[2]=l[2];if(Math.abs(fp[0]-l[0])+Math.abs(fp[1]-l[1])>.05)d.pts.push(fp);}
     const pts=this.finalPts(d);
     if(!pts.length||(d.t==='dq'&&pts.length<2&&!d.straight))return;
     if(cancel&&pts.length<2)return;
@@ -1217,21 +1268,21 @@ class InkSurface{
       if(Math.hypot(ex-a[0],ey-a[1])<1.5)return d.t==='dq'?[]:[[a[0],a[1],.5]];
       return[[a[0],a[1],.5],[ex,ey,.5]];
     }
-    return simplify(d.pts,d.t==='dq'?.8:.12);
+    return simplify(d.pts,d.t==='dq'?.8:.04);
   }
   live(){
     const d=this.drawing;if(!d)return;
-    const pts=this.finalPts(d);
+    const pts=d.straight?this.finalPts(d):d.pts;
     const el=pts.length?strokeEl(d.t,pts,d.c,d.w,d.sp,d.straight):document.createElementNS(NS,'path');
     if(d.el)d.el.replaceWith(el);else(d.t==='dq'?this.hl:this.ink).append(el);
     d.el=el;
   }
   encode(d,pts){
     const a=this.anchorOf(pts[0][1]);const top=this.topOf(a);const p=[];
-    for(const q of pts)p.push(Math.round(q[0]*2),Math.round((q[1]-top)*2),Math.round(q[2]*100));
-    const s={i:rid(),t:d.t,c:d.c,w:f2(d.w),a,p};if(d.sp)s.sp=1;if(d.straight)s.st=1;return s;
+    for(const q of pts)p.push(Math.round(q[0]*10),Math.round((q[1]-top)*10),Math.round(q[2]*100));
+    const s={i:rid(),t:d.t,c:d.c,w:f2(d.w),a,p,r:10};if(d.sp)s.sp=1;if(d.straight)s.st=1;return s;
   }
-  decode(s){const top=this.topOf(s.a||0);const a=s.p,pts=[];for(let i=0;i+2<a.length;i+=3)pts.push([a[i]/2,a[i+1]/2+top,clamp(a[i+2]/100,.05,1)]);return pts;}
+  decode(s){const top=this.topOf(s.a||0);const k=s.r||2;const a=s.p,pts=[];for(let i=0;i+2<a.length;i+=3)pts.push([a[i]/k,a[i+1]/k+top,clamp(a[i+2]/100,.05,1)]);return pts;}
   draw(s){
     const pts=this.decode(s);if(!pts.length)return;
     const el=strokeEl(s.t,pts,s.c,+s.w,!!s.sp,!!s.st);
@@ -1402,7 +1453,7 @@ async function renderChapter(keepScroll){
   paper.setAttribute('lang',tr.lang);
   $('#trSel').value=S.tr;
   renderNav();renderPagebar();renderChEnd();$('#credit').textContent=tr.credit;
-  reader.setStrokes([]);S.inkErr=false;$('#pLoading').hidden=true;renderPenHint();closeFn();closeExt();closeNp();S.sel.clear();renderSel();S.fnCount=0;S.curFn={};
+  reader.setStrokes([]);S.inkErr=false;$('#pLoading').hidden=true;renderPenHint();closeFn();closeExt();closeNp();closeKn();S.sel.clear();renderSel();S.fnCount=0;S.curFn={};
   let B=S.bible[S.tr];
   if(!B){
     versesEl.innerHTML='';const L=$('#pLoading');L.hidden=false;L.textContent=`Đang tải bản ${tr.name} (${tr.size}). Lần đầu mở bản này sẽ mất vài giây.`;
@@ -1490,7 +1541,7 @@ function applyHl(color){
   renderHl();clearSel();
 }
 function updateMarkers(){
-  renderHl();
+  renderHl();knMarkers();
   versesEl.querySelectorAll('.vmark').forEach(e=>e.remove());
   versesEl.querySelectorAll('.v.inote,.v.hasnote').forEach(e=>e.classList.remove('inote','hasnote'));
   const groups={};
@@ -2002,7 +2053,8 @@ function renderNotebook(){
   const all=mk('button','tag');all.type='button';all.style.setProperty('--h',212);all.setAttribute('aria-pressed',nbTag==='all'?'true':'false');all.append(document.createTextNode('Tất cả'),mk('span','n',String(items.length)));all.onclick=()=>{nbTag='all';renderNotebook();};tools.append(all);
   const hlN=Object.values(S.meta).reduce((s,d)=>s+(d&&d.kind==='hl'&&d.v?Object.keys(d.v).length:0),0);
   const hc=mk('button','tag');hc.type='button';hc.style.setProperty('--h',48);hc.setAttribute('aria-pressed',nbTag==='hl'?'true':'false');hc.append(document.createTextNode('Đã tô màu'),mk('span','n',String(hlN)));hc.onclick=()=>{nbTag='hl';renderNotebook();};tools.append(hc);
-  if(nbTag!=='all'&&nbTag!=='hl'&&!tagById(nbTag))nbTag='all';
+  {const knN=Object.values(S.meta).reduce((a,d)=>a+(d&&d.kind==='kn'&&Array.isArray(d.items)?d.items.length:0),0);const kc=mk('button','tag');kc.type='button';kc.style.setProperty('--h',150);kc.setAttribute('aria-pressed',nbTag==='kn'?'true':'false');kc.append(document.createTextNode('Ghi chú kiến thức'),mk('span','n',String(knN)));kc.onclick=()=>{nbTag='kn';renderNotebook();};tools.append(kc);}
+  if(nbTag!=='all'&&nbTag!=='hl'&&nbTag!=='kn'&&!tagById(nbTag))nbTag='all';
   S.tags.forEach(t=>{const c=tagChip(t,nbTag===t.id,count(t.id));c.onclick=()=>{nbTag=t.id;renderNotebook();};tools.append(c);});
   const ed=mk('button','btn ghost',nbEditing?'Xong sửa thẻ':'Sửa thẻ');ed.type='button';ed.style.minHeight='32px';ed.onclick=()=>{nbEditing=!nbEditing;nbConfirm=null;renderNotebook();};tools.append(ed);
   const edBox=$('#nbEdit');edBox.hidden=!nbEditing;edBox.textContent='';
@@ -2023,6 +2075,7 @@ function renderNotebook(){
   }
   const list=$('#nbList');list.textContent='';if(io)io.disconnect();
   if(nbTag==='hl'){renderHlList(list);return;}
+  if(nbTag==='kn'){renderKnList(list);return;}
   const shown=items.filter(it=>nbTag==='all'||(it.d.tags||[]).includes(nbTag)).sort((a,b)=>(b.d.updated||0)-(a.d.updated||0));
   if(!shown.length){
     const e=mk('div','empty');
@@ -2062,10 +2115,10 @@ async function loadThumb(el){
   let c=thumbs.get(key);
   if(!c||c.u!==m.updated){let d=null;try{d=await Store.get('vni'+key.slice(2));}catch(e){}c={u:m.updated,s:d&&Array.isArray(d.strokes)?d.strokes.filter(validStroke):[]};thumbs.set(key,c);}
   if(!el.isConnected)return;el.textContent='';
-  let TH=432;for(const s of c.s)for(let i=1;i<s.p.length;i+=3)TH=Math.max(TH,s.p[i]/2+30);TH=Math.min(Math.round(TH),1500);el.style.aspectRatio=`${PADW}/${TH}`;
+  let TH=432;for(const s of c.s)for(let i=1;i<s.p.length;i+=3)TH=Math.max(TH,s.p[i]/(s.r||2)+30);TH=Math.min(Math.round(TH),1500);el.style.aspectRatio=`${PADW}/${TH}`;
   const mkSvg=cls=>{const s=document.createElementNS(NS,'svg');s.setAttribute('viewBox',`0 0 ${PADW} ${TH}`);s.setAttribute('class',cls);s.setAttribute('preserveAspectRatio','xMidYMid meet');return s;};
   const h=mkSvg('hl'),k=mkSvg('ink');
-  for(const s of c.s){const pts=[];for(let i=0;i+2<s.p.length;i+=3)pts.push([s.p[i]/2,s.p[i+1]/2,clamp(s.p[i+2]/100,.05,1)]);if(pts.length)(s.t==='dq'?h:k).append(strokeEl(s.t,pts,s.c,+s.w,!!s.sp,!!s.st));}
+  for(const s of c.s){const pts=[];for(let i=0;i+2<s.p.length;i+=3)pts.push([s.p[i]/(s.r||2),s.p[i+1]/(s.r||2),clamp(s.p[i+2]/100,.05,1)]);if(pts.length)(s.t==='dq'?h:k).append(strokeEl(s.t,pts,s.c,+s.w,!!s.sp,!!s.st));}
   if(!c.s.length){const t=mk('span','hint','Chỉ có thẻ, chưa viết gì');t.style.cssText='position:absolute;left:12px;top:10px';el.append(t);}
   el.append(h,k);
 }
@@ -2118,7 +2171,7 @@ function setMode(m){
   if(m==='pen'){S.sel.clear();closeFn();closeNp();if(NARROW())setUI(true);}
   renderSel();renderPagebar();
 }
-const SHEETS=['booksSheet','noteSheet','ptSheet','nbSheet','progSheet','setSheet','cmpSheet','newSheet','styleSheet','searchSheet'];
+const SHEETS=['booksSheet','noteSheet','ptSheet','nbSheet','progSheet','setSheet','cmpSheet','newSheet','styleSheet','searchSheet','aiSheet'];
 function showSheet(id){$('#'+id).hidden=false;document.body.classList.add('sheet-open');}
 function afterSheet(){if(SHEETS.every(id=>$('#'+id).hidden))document.body.classList.remove('sheet-open');}
 function closeSheets(){if(!$('#noteSheet').hidden)closeNote();SHEETS.forEach(id=>{$('#'+id).hidden=true;});document.body.classList.remove('nbtab','notetab','astab');syncZoomLock();tabsAfterClose();afterSheet();}
@@ -2385,7 +2438,7 @@ $('#bkFile').onchange=async e=>{
   };
   row.append(yes,no);box.append(row);
 };
-const APP_VERSION='2026-12-01.1835';
+const APP_VERSION='2026-12-01.2205';
 $('#updBtn').onclick=async()=>{
   const b=$('#updBtn');b.disabled=true;
   try{
@@ -2626,7 +2679,7 @@ function renderTabs(){
   const bar=$('#tabbar');if(!bar)return;bar.textContent='';
   const nBible=TABS.filter(isBibleTab).length;
   TABS.forEach(t=>{
-    const on=t.id===ACT;const d=mk('div','tab'+(on?' on':''));d.setAttribute('role','tab');d.setAttribute('aria-selected',on?'true':'false');
+    const on=t.id===ACT;const d=mk('div','tab'+(on?' on':''));d.dataset.id=t.id;d.setAttribute('role','tab');d.setAttribute('aria-selected',on?'true':'false');
     const lab=mk('button','tlab',tabTitle(t));lab.type='button';lab.title=tabTitle(t);lab.onclick=()=>activateTab(t.id);d.append(lab);
     if(TABS.length>1&&(!isBibleTab(t)||nBible>1)){const x=mk('button','tx','✕');x.type='button';x.setAttribute('aria-label','Đóng tab '+tabTitle(t));x.onclick=e=>{e.stopPropagation();closeTab(t.id);};d.append(x);}
     bar.append(d);
@@ -2794,6 +2847,213 @@ $('#srInput').addEventListener('input',()=>{clearTimeout(srTimer);srTimer=setTim
 $('#srInput').addEventListener('keydown',e=>{if(e.key==='Enter'){clearTimeout(srTimer);srSearch();e.target.blur();}});
 $('#srTr').onchange=srSearch;
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='f'&&$('#searchSheet').hidden&&!document.body.classList.contains('notetab')){e.preventDefault();openSearch();}});
+
+/* ---------- ghi chu kien thuc (popup) ---------- */
+let kn=null,knTimer=0,knDirty=false;
+const IC_KN='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14v12l-5 5H5z"/><path d="M14 21v-5h5M8.5 9h7M8.5 13h4"/></svg>';
+const knKey=(b,c,v)=>`kn:${BOOKS[b][0]}:${c}:${v}`;
+const knItems=(b,c,v)=>{const d=S.meta[knKey(b,c,v)];return d&&Array.isArray(d.items)?d.items.filter(x=>x&&typeof x.t==='string'):[];};
+function knMarkers(){
+  versesEl.querySelectorAll('.knmark').forEach(e=>e.remove());
+  for(const k in S.meta){
+    const d=S.meta[k];if(!d||d.kind!=='kn'||bookOf(d)!==S.b||d.c!==S.c||!Array.isArray(d.items))continue;
+    const n=d.items.length;if(!n)continue;
+    const el=versesEl.querySelector(`.v[data-v="${d.v}"]`);if(!el)continue;
+    const b=mk('button','knmark');b.type='button';b.innerHTML=IC_KN+(n>1?`<span>${n}</span>`:'');b.title='Ghi chú kiến thức';b.setAttribute('aria-label',`Ghi chú kiến thức (${n}) ở câu ${d.v}`);
+    b.onclick=e=>{e.stopPropagation();openKn(S.b,S.c,d.v,b);};
+    el.append(b);
+  }
+}
+function knSave(){
+  if(!kn)return;clearTimeout(knTimer);knDirty=false;
+  const k=knKey(kn.b,kn.c,kn.v);const items=kn.items.filter(x=>x.t.trim());
+  if(!items.length){if(S.meta[k]){delete S.meta[k];Store.save(k,null);}}
+  else{const d={kind:'kn',b:BOOKS[kn.b][0],bi:kn.b,c:kn.c,v:kn.v,items:items.map(x=>({id:x.id,t:x.t,u:x.u})),updated:Date.now()};S.meta[k]=d;Store.save(k,d);}
+  knMarkers();if(!$('#nbSheet').hidden)renderNotebook();
+}
+function knTouch(){knDirty=true;clearTimeout(knTimer);knTimer=setTimeout(knSave,700);}
+function knRender(focusLast){
+  const p=$('#knPop');p.textContent='';
+  const head=mk('div','fnhead');head.append(mk('span','',`Ghi chú kiến thức · ${refV(kn.b,kn.c,kn.v)}`));
+  const x=mk('button','btn iconbtn ghost','✕');x.type='button';x.setAttribute('aria-label','Đóng');x.onclick=closeKn;head.append(x);
+  const body=mk('div','kntools');
+  const t=verseText(kn.b,kn.c,kn.v);if(t){const q=mk('blockquote','knquote');q.textContent=t;body.append(q);}
+  kn.items.forEach((it,i)=>{
+    const row=mk('div','knitem');const ta=mk('textarea');ta.value=it.t;ta.placeholder='Ghi chú kiến thức…';ta.setAttribute('aria-label','Ghi chú kiến thức '+(i+1));
+    ta.oninput=()=>{it.t=ta.value;it.u=Date.now();knTouch();};
+    const del=mk('button','btn ghost','Xóa');del.type='button';del.setAttribute('aria-label','Xóa ghi chú này');del.onclick=()=>{kn.items.splice(i,1);knSave();if(!kn.items.length)kn.items.push({id:rid(),t:'',u:Date.now()});knRender();};
+    row.append(ta,del);body.append(row);
+  });
+  const add=mk('button','btn','+ Thêm ghi chú');add.type='button';add.onclick=()=>{kn.items.push({id:rid(),t:'',u:Date.now()});knRender(true);};body.append(add);
+  p.append(head,body);
+  if(focusLast){const tas=p.querySelectorAll('textarea');if(tas.length)tas[tas.length-1].focus();}
+}
+function openKn(b,c,v,anchor){
+  if(!Store.ready||!Store.isLoaded('meta')){toast('Đang tải ghi chú, bạn thử lại sau giây lát.');return;}
+  if(kn&&knDirty)knSave();
+  closeFn();closeExt();closeNp();
+  const had=knItems(b,c,v);
+  kn={b,c,v,items:had.map(x=>({id:x.id||rid(),t:x.t,u:x.u||0}))};
+  if(!kn.items.length)kn.items.push({id:rid(),t:'',u:Date.now()});
+  const p=$('#knPop');knRender(!had.length);p.hidden=false;
+  const r=(anchor||$('#selBar')).getBoundingClientRect(),vw=document.documentElement.clientWidth,vh=window.innerHeight,pw=p.offsetWidth,ph=p.offsetHeight;
+  p.style.left=clamp(r.left,12,Math.max(12,vw-pw-12))+'px';let top=r.bottom+8;if(top+ph>vh-12)top=Math.max(12,r.top-ph-8);p.style.top=top+'px';
+}
+function closeKn(){if(kn&&knDirty)knSave();kn=null;const p=$('#knPop');if(p)p.hidden=true;}
+$('#selKn').onclick=()=>{const vs=[...S.sel].sort((a,b)=>a-b);if(!vs.length)return;openKn(S.b,S.c,vs[0],$('#selKn'));if(vs.length>1)toast('Ghi chú gắn vào câu '+vs[0]+'.');};
+document.addEventListener('pointerdown',e=>{if(kn&&!e.target.closest('#knPop')&&!e.target.closest('.knmark')&&!e.target.closest('#selKn'))closeKn();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&kn)closeKn();});
+function renderKnList(list){
+  const all=Object.values(S.meta).filter(d=>d&&d.kind==='kn'&&Array.isArray(d.items)&&d.items.length&&bookOf(d)>=0).sort((a,b)=>(b.updated||0)-(a.updated||0));
+  $('#nbSub').textContent=all.length?`${all.length} câu có ghi chú kiến thức. Chạm một mục để mở đúng câu đó.`:'Ghi chú kiến thức bạn thêm khi đọc sẽ hiện ở đây.';
+  if(!all.length){const e=mk('div','empty');e.textContent='Chưa có ghi chú kiến thức. Khi đọc, chạm một câu rồi bấm “Kiến thức”.';list.append(e);return;}
+  const grid=mk('div','nblist');
+  all.forEach(d=>{
+    const b=bookOf(d);const card=mk('button','nbcard');card.type='button';
+    const ref=mk('div','nbref');ref.append(mk('span','',refV(b,d.c,d.v)),mk('small','',fmtTime(d.updated)));card.append(ref);
+    const p=mk('p','nbtext mine');p.textContent=d.items.map(x=>x.t).join(' • ');card.append(p);
+    card.onclick=()=>{closeSheets();S.b=b;S.c=d.c;renderChapter().then(()=>{const vEl=versesEl.querySelector(`.v[data-v="${d.v}"]`);const el=(vEl&&vEl.querySelector('.knmark'))||vEl;if(vEl)vEl.scrollIntoView({block:'center'});openKn(b,d.c,d.v,el);});};
+    grid.append(card);
+  });
+  list.append(grid);
+}
+
+/* ---------- keo tha doi cho tab ---------- */
+(function(){
+  const bar=$('#tabbar');let st=null;
+  function startDrag(){st.drag=true;st.tab.classList.add('dragging');try{bar.setPointerCapture(st.pid);}catch(_){}}
+  bar.addEventListener('pointerdown',e=>{
+    const tab=e.target.closest('.tab');if(!tab||e.target.closest('.tx')||!tab.dataset.id)return;
+    st={tab,x0:e.clientX,pid:e.pointerId,drag:false,touch:e.pointerType==='touch',timer:0};
+    if(st.touch)st.timer=setTimeout(()=>{if(st&&!st.drag)startDrag();},380);
+  });
+  bar.addEventListener('pointermove',e=>{
+    if(!st||e.pointerId!==st.pid)return;
+    if(!st.drag){
+      if(st.touch){if(Math.abs(e.clientX-st.x0)>12)clearTimeout(st.timer);return;}
+      if(Math.abs(e.clientX-st.x0)>6)startDrag();else return;
+    }
+    e.preventDefault();
+    const tabs=[...bar.querySelectorAll('.tab')];const my=tabs.indexOf(st.tab);
+    for(let i=0;i<tabs.length;i++){
+      if(i===my)continue;const r=tabs[i].getBoundingClientRect(),mid=r.left+r.width/2;
+      if(i>my&&e.clientX>mid){bar.insertBefore(st.tab,tabs[i].nextSibling);break;}
+      if(i<my&&e.clientX<mid){bar.insertBefore(st.tab,tabs[i]);break;}
+    }
+    const br=bar.getBoundingClientRect();if(e.clientX>br.right-34)bar.scrollLeft+=14;else if(e.clientX<br.left+34)bar.scrollLeft-=14;
+  });
+  bar.addEventListener('touchmove',e=>{if(st&&st.drag)e.preventDefault();},{passive:false});
+  const end=e=>{
+    if(!st||e.pointerId!==st.pid)return;clearTimeout(st.timer);const was=st.drag;st.tab.classList.remove('dragging');
+    if(was){
+      const ids=[...bar.querySelectorAll('.tab')].map(t=>t.dataset.id);
+      TABS=ids.map(id=>tabById(id)).filter(Boolean).concat(TABS.filter(t=>!ids.includes(t.id)));
+      tabsSave();setTimeout(renderTabs,0);
+    }
+    st=null;
+  };
+  bar.addEventListener('pointerup',end);bar.addEventListener('pointercancel',end);
+})();
+
+/* ---------- hoi dap voi Gemini ---------- */
+const AI_SYS=[
+'Bạn là công cụ tra cứu Kinh Thánh nằm trong ứng dụng đọc Kinh Thánh của một tín hữu Tin Lành Việt Nam.',
+'PHẠM VI: chỉ dựa trên thần học Tin Lành chính thống phù hợp với Hội Thánh Tin Lành Việt Nam (các nguyên tắc Cải Chánh: Duy Kinh Thánh, Duy Đức Tin, Duy Ân Điển, Duy Đấng Christ, vinh hiển chỉ thuộc Đức Chúa Trời). Không dẫn quan điểm hay tài liệu của các nhóm ngoài Tin Lành chính thống và các giáo phái không được Hội Thánh Tin Lành Việt Nam công nhận.',
+'NHIỆM VỤ: trích dẫn thông tin và giải thích: bối cảnh lịch sử và văn học, nghĩa từ nguyên ngữ Hê-bơ-rơ hoặc Hy Lạp, các câu Kinh Thánh liên quan, quan điểm của các học giả và chú giải Tin Lành đã được công nhận (nêu rõ tên tác giả và tên sách).',
+'QUY TẮC NGHIÊM: (1) KHÔNG tự đưa ra bài học, áp dụng, lời khuyên, cảm nghĩ, lời cầu nguyện hay kết luận riêng. (2) Chỉ nêu điều bạn chắc chắn. Nếu không chắc, nói rõ "Tôi không chắc về điều này". Nếu các nhà thần học Tin Lành có nhiều quan điểm, trình bày từng quan điểm kèm nguồn. (3) Không bịa nguồn, tên sách, số trang hay lời trích. Chỉ ghi nguồn khi biết chắc; nếu chưa có nguồn cụ thể thì ghi "chưa có nguồn cụ thể". (4) Khi trích Kinh Thánh, ghi rõ sách, chương, câu. (5) Trả lời bằng tiếng Việt, đi thẳng vào nội dung, không chào hỏi, không mở đầu dài; dùng gạch đầu dòng ngắn khi cần. (6) Kết thúc bằng mục "Nguồn tham khảo:" liệt kê các tham chiếu Kinh Thánh và tài liệu đã dùng. (7) Nếu câu hỏi không liên quan đến Kinh Thánh hay thần học Tin Lành, từ chối ngắn gọn.'
+].join('\n');
+const aiKey=()=>String(LS.get('aikey','')||'');
+const aiModelId=()=>String(LS.get('aimodel','')||'gemini-2.5-flash');
+let aiMsgs=[],aiCtx=null,aiBusy=false;
+function aiMakeCtx(useSel){
+  const b=S.b,c=S.c;let vs=[];
+  if(useSel&&S.sel.size)vs=[...S.sel].sort((x,y)=>x-y);
+  else{const B=S.bible[S.tr];const n=((B&&B[b]&&B[b][c-1])||[]).length;vs=Array.from({length:n},(_,i)=>i+1);}
+  let text=vs.map(v=>`${v}. ${verseText(b,c,v)}`).join('\n');if(text.length>6000)text=text.slice(0,6000)+'…';
+  return{label:useSel&&S.sel.size?refVs(b,c,vs):refCh(b,c),text,tr:TRMAP[S.tr].name};
+}
+function aiFmt(t){return esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/^[\*\-]\s+/gm,'• ').replace(/\n/g,'<br>');}
+function aiErrText(e){
+  const s=e&&e.status;
+  if(s===400||s===403)return 'Khóa Gemini không đúng hoặc chưa được phép dùng. Kiểm tra lại khóa trong ⋯ > Hỏi đáp Kinh Thánh với Gemini. '+((e&&e.msg)||'');
+  if(s===404)return 'Mô hình đã chọn không còn dùng được. Hãy chọn mô hình khác trong cài đặt. '+((e&&e.msg)||'');
+  if(s===429)return 'Đã hết hạn mức miễn phí tạm thời. Hãy đợi một lúc rồi hỏi lại.';
+  if(s>=500)return 'Máy chủ Gemini đang bận. Thử lại sau ít phút.';
+  return (e&&e.msg)||'Chưa kết nối được tới Gemini. Kiểm tra mạng rồi thử lại.';
+}
+function aiRender(scroll){
+  const host=$('#aiMsgs');host.textContent='';
+  if(!aiKey()){
+    const m=mk('div','aimsg m');m.append(document.createTextNode('Chưa có khóa Gemini. Hãy tạo khóa miễn phí (đăng nhập bằng Gmail) rồi dán vào phần cài đặt.'));
+    const b=mk('button','btn primary','Mở cài đặt');b.type='button';b.style.marginTop='10px';b.onclick=()=>{$('#aiSheet').hidden=true;afterSheet();renderSettings();showSheet('setSheet');$('#aiBox').open=true;aiLoadModels();};
+    m.append(document.createElement('br'),b);host.append(m);return;
+  }
+  if(!aiMsgs.length&&!aiBusy){const m=mk('div','aimsg m');m.innerHTML='Hỏi về đoạn đang đọc. Ví dụ: “Bối cảnh của đoạn này là gì?”, “Từ gốc của chữ … nghĩa là gì?”, “Các nhà thần học Tin Lành giải nghĩa câu này thế nào?”<span class="note">Gemini chỉ trích dẫn và giải thích, không đưa ra bài học.</span>';host.append(m);}
+  aiMsgs.forEach(msg=>{
+    if(msg.r==='user'){host.append(mk('div','aimsg u',msg.t));return;}
+    const m=mk('div','aimsg m'+(msg.r==='err'?' err':''));
+    if(msg.r==='err')m.textContent=msg.t;
+    else{m.innerHTML=aiFmt(msg.t)+'<span class="note">Do AI soạn, có thể sai hoặc dẫn nguồn chưa chính xác. Hãy đối chiếu lại với Kinh Thánh và chú giải.</span>';}
+    host.append(m);
+  });
+  if(aiBusy)host.append(mk('div','aimsg m','Đang trả lời…'));
+  if(scroll){const sh=$('#aiSheet');sh.scrollTop=sh.scrollHeight;}
+}
+function aiGrow(){const t=$('#aiInput');t.style.height='auto';t.style.height=Math.min(140,t.scrollHeight)+'px';}
+async function aiSend(){
+  if(aiBusy)return;const q=$('#aiInput').value.trim();if(!q)return;if(!aiKey()){aiRender();return;}
+  aiMsgs.push({r:'user',t:q});$('#aiInput').value='';aiGrow();aiBusy=true;aiRender(true);
+  const hist=aiMsgs.filter(m=>m.r!=='err');
+  const contents=hist.map((m,i)=>({role:m.r==='user'?'user':'model',parts:[{text:(i===0?`NGỮ CẢNH ĐANG ĐỌC (${aiCtx.label}, bản ${aiCtx.tr}):\n${aiCtx.text}\n\nCÂU HỎI: `:'')+m.t}]}));
+  try{
+    const res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(aiModelId())}:generateContent?key=${encodeURIComponent(aiKey())}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({systemInstruction:{parts:[{text:AI_SYS}]},contents,generationConfig:{temperature:.2,maxOutputTokens:2048}})});
+    const j=await res.json().catch(()=>({}));
+    if(!res.ok)throw{status:res.status,msg:(j.error&&j.error.message)||''};
+    const cand=j.candidates&&j.candidates[0];
+    const txt=cand&&cand.content&&Array.isArray(cand.content.parts)?cand.content.parts.map(p=>p.text||'').join(''):'';
+    if(!txt){const why=(j.promptFeedback&&j.promptFeedback.blockReason)||(cand&&cand.finishReason)||'';throw{status:0,msg:'Gemini không trả lời được'+(why?` (${why})`:'')+'.'};}
+    aiMsgs.push({r:'model',t:txt});
+  }catch(e){aiMsgs.push({r:'err',t:aiErrText(e)});}
+  aiBusy=false;aiRender(true);
+}
+function openAi(useSel){
+  const ctx=aiMakeCtx(useSel);
+  if(!aiCtx||aiCtx.label!==ctx.label||aiCtx.tr!==ctx.tr)aiMsgs=[];
+  aiCtx=ctx;$('#aiCtx').textContent=`Đang hỏi về: ${ctx.label} · ${ctx.tr}`;
+  showSheet('aiSheet');aiRender(true);setTimeout(()=>{if(aiKey())$('#aiInput').focus();},80);
+}
+async function aiLoadModels(){
+  const key=aiKey();const sel=$('#aiModel');const msg=$('#aiMsg');
+  $('#aiKey').placeholder=key?'Đã lưu khóa. Dán khóa mới để thay.':'dán khóa (bắt đầu bằng AIza…)';
+  if(!key){sel.innerHTML='<option value="">(chưa có khóa)</option>';return false;}
+  try{
+    const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key='+encodeURIComponent(key));
+    const j=await r.json().catch(()=>({}));if(!r.ok)throw{status:r.status,msg:(j.error&&j.error.message)||''};
+    const list=(j.models||[]).filter(m=>/^models\/gemini-/.test(m.name)&&(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>m.name.replace('models/',''));
+    const stable=list.filter(n=>!/(preview|exp|thinking|image|tts|live|audio|vision|lite|learnlm|robotics|computer|-\d{3}$)/.test(n));
+    const ver=n=>{const m=/gemini-(\d+(?:\.\d+)?)/.exec(n);return m?parseFloat(m[1]):0;};
+    const pick=stable.filter(n=>/flash/.test(n)).sort((a,b)=>ver(b)-ver(a)||a.length-b.length)[0]||stable[0]||list[0]||'gemini-2.5-flash';
+    sel.textContent='';(list.length?list:[pick]).forEach(n=>{const o=document.createElement('option');o.value=n;o.textContent=n;sel.append(o);});
+    const cur=LS.get('aimodel','');sel.value=list.includes(cur)?cur:pick;LS.set('aimodel',sel.value);
+    msg.textContent='Khóa hợp lệ. Đang dùng mô hình '+sel.value+'.';return true;
+  }catch(e){msg.textContent=aiErrText(e);return false;}
+}
+$('#aiSave').onclick=async()=>{
+  const v=$('#aiKey').value.trim();
+  if(v){LS.set('aikey',v);$('#aiKey').value='';}
+  else if(!aiKey()){$('#aiMsg').textContent='Hãy dán khóa Gemini vào ô trên.';return;}
+  $('#aiMsg').textContent='Đang kiểm tra khóa…';await aiLoadModels();
+};
+$('#aiOff').onclick=()=>{try{localStorage.removeItem('ktsn.aikey');localStorage.removeItem('ktsn.aimodel');}catch(e){}aiMsgs=[];aiLoadModels();$('#aiMsg').textContent='Đã xóa khóa khỏi máy này.';};
+$('#aiModel').onchange=()=>{LS.set('aimodel',$('#aiModel').value);$('#aiMsg').textContent='Đang dùng mô hình '+$('#aiModel').value+'.';};
+$('#aiBox').addEventListener('toggle',()=>{if($('#aiBox').open)aiLoadModels();});
+$('#aiBtn').onclick=()=>{$('#setSheet').hidden=true;afterSheet();openAi(false);};
+$('#selAi').onclick=()=>openAi(true);
+$('#aiBack').innerHTML=IC.left;$('#aiBack').onclick=()=>{$('#aiSheet').hidden=true;afterSheet();};
+$('#aiClear').onclick=()=>{aiMsgs=[];aiRender();};
+$('#aiSend').onclick=aiSend;
+$('#aiInput').addEventListener('input',aiGrow);
+$('#aiInput').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&matchMedia('(pointer:fine)').matches){e.preventDefault();aiSend();}});
 
 /* thanh keo cuon nho khi viet tay */
 (function(){
