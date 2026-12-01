@@ -379,6 +379,7 @@ body.ui-on .bottombar{transform:none}
   .paper{box-shadow:none;border-radius:0}
   .chend,.credit{padding-inline:14px;box-sizing:border-box}
   body{overflow-anchor:none}
+  body.pen-on,body.notetab{touch-action:pan-x pan-y}
   body.pen-on .chrome,body.pen-on.ui-on .chrome{transform:translateY(-115%)}
   body.pen-on{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
   body.pen-on #penSlot .penbar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:8px;align-items:center}
@@ -1884,7 +1885,7 @@ function saveNote(){
 }
 function closeNote(){
   if(note&&S.view!=='med'&&(padSurface.strokes.length||note.tags.length||note.text.trim())&&!S.viewHinted){S.viewHinted=true;toast('Đã lưu ghi chú. Bấm nút sổ trên thanh để hiện ghi chú trên trang.');}
-  saveNote();closeNpMenu();note=null;$('#noteSheet').hidden=true;document.body.classList.remove('notetab','astab','kbmode');afterSheet();$('#penSlot').append($('#penbar'));active=reader;renderPenbar();}
+  saveNote();closeNpMenu();note=null;$('#noteSheet').hidden=true;document.body.classList.remove('notetab','astab','kbmode');syncZoomLock();afterSheet();$('#penSlot').append($('#penbar'));active=reader;renderPenbar();}
 function noteClose(){const t=tabById(ACT);if(t&&t.k==='note')closeTab(t.id);else closeNote();}
 let delArmed=false,delTimer=0;
 function resetDel(){delArmed=false;clearTimeout(delTimer);$('#noteDel').textContent='Xóa ghi chú này';}
@@ -2068,7 +2069,7 @@ $('#redoBtn').onclick=()=>active.doRedo();
 
 /* ---------- modes, sheets, wiring ---------- */
 function setMode(m){
-  S.mode=m;document.body.classList.toggle('pen-on',m==='pen');
+  S.mode=m;document.body.classList.toggle('pen-on',m==='pen');syncZoomLock();
   $('#modeRead').setAttribute('aria-pressed',m==='read'?'true':'false');$('#modePen').setAttribute('aria-pressed',m==='pen'?'true':'false');
   $('#penSlot').hidden=m!=='pen';renderPenbar();
   if(m==='pen'){S.sel.clear();closeFn();closeNp();if(NARROW())setUI(true);}
@@ -2077,7 +2078,7 @@ function setMode(m){
 const SHEETS=['booksSheet','noteSheet','ptSheet','nbSheet','progSheet','setSheet','cmpSheet','newSheet','styleSheet'];
 function showSheet(id){$('#'+id).hidden=false;document.body.classList.add('sheet-open');}
 function afterSheet(){if(SHEETS.every(id=>$('#'+id).hidden))document.body.classList.remove('sheet-open');}
-function closeSheets(){if(!$('#noteSheet').hidden)closeNote();SHEETS.forEach(id=>{$('#'+id).hidden=true;});document.body.classList.remove('nbtab','notetab','astab');tabsAfterClose();afterSheet();}
+function closeSheets(){if(!$('#noteSheet').hidden)closeNote();SHEETS.forEach(id=>{$('#'+id).hidden=true;});document.body.classList.remove('nbtab','notetab','astab');syncZoomLock();tabsAfterClose();afterSheet();}
 const inNbTab=()=>document.body.classList.contains('nbtab');
 const inNoteTab=()=>document.body.classList.contains('notetab');
 SHEETS.forEach(id=>{
@@ -2105,6 +2106,12 @@ function placeUI(){
   const pb=$('#pagebar');
   if(NARROW()){if(pb.parentElement!==chromeEl)chromeEl.append(pb);}
   else{const m=$('main');if(pb.parentElement!==m)m.insertBefore(pb,m.firstChild);document.body.classList.remove('ui-on');}
+}
+function syncZoomLock(){
+  const cl=document.body.classList,m=document.querySelector('meta[name=viewport]');if(!m)return;
+  const lock=cl.contains('pen-on')||cl.contains('notetab');
+  const want=lock?'width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover':'width=device-width,initial-scale=1,viewport-fit=cover';
+  if(m.getAttribute('content')!==want)m.setAttribute('content',want);
 }
 function setUI(on){
   on=!!on;const cl=document.body.classList;if(on===cl.contains('ui-on'))return;
@@ -2335,7 +2342,7 @@ $('#bkFile').onchange=async e=>{
   };
   row.append(yes,no);box.append(row);
 };
-const APP_VERSION='2026-12-01.1035';
+const APP_VERSION='2026-12-01.1043';
 $('#updBtn').onclick=async()=>{
   const b=$('#updBtn');b.disabled=true;
   try{
@@ -2589,7 +2596,7 @@ function leaveSpecial(){
   const cl=document.body.classList;if(!cl.contains('astab'))return false;
   if(cl.contains('notetab'))closeNote();
   if(cl.contains('nbtab'))$('#nbSheet').hidden=true;
-  cl.remove('nbtab','notetab','astab');afterSheet();return true;
+  cl.remove('nbtab','notetab','astab');syncZoomLock();afterSheet();return true;
 }
 async function activateTab(id){
   const t=tabById(id);if(!t||id===ACT)return;closeTabMenu();
@@ -2600,7 +2607,7 @@ async function activateTab(id){
     ACT=id;document.body.classList.add('astab',t.k==='nb'?'nbtab':'notetab');
     if(t.k==='nb'){renderNotebook();showSheet('nbSheet');}else loadNote(t);
     if(NARROW())setUI(true);
-    tabsSave();renderTabs();return;
+    syncZoomLock();tabsSave();renderTabs();return;
   }
   ACT=id;LASTB=id;
   const same=S.tr===t.tr&&S.b===t.b&&S.c===t.c;
