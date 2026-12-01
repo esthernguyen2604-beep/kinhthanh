@@ -458,7 +458,9 @@ body.ui-on .bottombar{transform:none}
 .aibar{position:sticky;bottom:0;display:flex;gap:8px;align-items:flex-end;background:var(--panel);padding:8px 0 4px}
 #aiInput{flex:1;min-width:0;max-height:140px;resize:none;border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);padding:10px 12px;font:16px/1.4 var(--f-ui)}
 @media (max-width:700px){#aiSheet{padding:0}#aiSheet .card{border-radius:0;min-height:100%;width:100%}}
-.tab.dragging{opacity:.9;box-shadow:var(--shadow);transform:translateY(-2px);z-index:2}
+.tab{position:relative}
+.tab.dragging{z-index:6;box-shadow:0 6px 16px rgba(40,26,14,.28);background:var(--paper);cursor:grabbing}
+.tabbar.dragmode .tab:not(.dragging){transition:transform .18s ease}
 /* muc luc sach */
 .bklist{display:flex;flex-direction:column}
 .bksec{margin:14px 4px 4px;font:600 12px var(--f-ui);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
@@ -2453,7 +2455,7 @@ $('#bkFile').onchange=async e=>{
   };
   row.append(yes,no);box.append(row);
 };
-const APP_VERSION='2026-12-01.2241';
+const APP_VERSION='2026-12-01.2243';
 $('#updBtn').onclick=async()=>{
   const b=$('#updBtn');b.disabled=true;
   try{
@@ -2933,13 +2935,37 @@ function renderKnList(list){
   list.append(grid);
 }
 
-/* ---------- keo tha doi cho tab ---------- */
+/* ---------- keo tha doi cho tab (co hieu ung nhu Chrome) ---------- */
 (function(){
   const bar=$('#tabbar');let st=null;
-  function startDrag(){st.drag=true;st.tab.classList.add('dragging');try{bar.setPointerCapture(st.pid);}catch(_){}}
+  const tabsEls=()=>[...bar.querySelectorAll('.tab')];
+  const natLeft=t=>t.offsetLeft-bar.scrollLeft+bar.getBoundingClientRect().left;
+  function startDrag(){
+    st.drag=true;const r=st.tab.getBoundingClientRect();st.grab=st.x0-r.left;
+    st.tab.style.transition='none';st.tab.classList.add('dragging');
+    try{bar.setPointerCapture(st.pid);}catch(_){}
+  }
+  function place(x){
+    const t=st.tab;const desired=x-st.grab;const center=desired+t.offsetWidth/2;
+    const all=tabsEls();const my=all.indexOf(t);let rightT=-1,leftT=-1;
+    for(let i=0;i<all.length;i++){
+      if(i===my)continue;const c=natLeft(all[i])+all[i].offsetWidth/2;
+      if(i>my&&center>c)rightT=i;
+      if(i<my&&center<c&&leftT<0)leftT=i;
+    }
+    if(rightT>=0||leftT>=0){
+      const before=new Map(all.map(e=>[e,natLeft(e)]));
+      if(rightT>=0)bar.insertBefore(t,all[rightT].nextSibling);else bar.insertBefore(t,all[leftT]);
+      for(const e of tabsEls()){
+        if(e===t)continue;const d=before.get(e)-natLeft(e);
+        if(Math.abs(d)>1){e.style.transition='none';e.style.transform=`translateX(${d}px)`;e.getBoundingClientRect();e.style.transition='transform .18s ease';e.style.transform='';}
+      }
+    }
+    t.style.transform=`translateX(${desired-natLeft(t)}px)`;
+  }
   bar.addEventListener('pointerdown',e=>{
     const tab=e.target.closest('.tab');if(!tab||e.target.closest('.tx')||!tab.dataset.id)return;
-    st={tab,x0:e.clientX,pid:e.pointerId,drag:false,touch:e.pointerType==='touch',timer:0};
+    st={tab,x0:e.clientX,pid:e.pointerId,drag:false,touch:e.pointerType==='touch',timer:0,grab:0};
     if(st.touch)st.timer=setTimeout(()=>{if(st&&!st.drag)startDrag();},380);
   });
   bar.addEventListener('pointermove',e=>{
@@ -2949,21 +2975,19 @@ function renderKnList(list){
       if(Math.abs(e.clientX-st.x0)>6)startDrag();else return;
     }
     e.preventDefault();
-    const tabs=[...bar.querySelectorAll('.tab')];const my=tabs.indexOf(st.tab);
-    for(let i=0;i<tabs.length;i++){
-      if(i===my)continue;const r=tabs[i].getBoundingClientRect(),mid=r.left+r.width/2;
-      if(i>my&&e.clientX>mid){bar.insertBefore(st.tab,tabs[i].nextSibling);break;}
-      if(i<my&&e.clientX<mid){bar.insertBefore(st.tab,tabs[i]);break;}
-    }
-    const br=bar.getBoundingClientRect();if(e.clientX>br.right-34)bar.scrollLeft+=14;else if(e.clientX<br.left+34)bar.scrollLeft-=14;
+    const br=bar.getBoundingClientRect();
+    if(e.clientX>br.right-34)bar.scrollLeft+=12;else if(e.clientX<br.left+34)bar.scrollLeft-=12;
+    place(e.clientX);
   });
   bar.addEventListener('touchmove',e=>{if(st&&st.drag)e.preventDefault();},{passive:false});
   const end=e=>{
-    if(!st||e.pointerId!==st.pid)return;clearTimeout(st.timer);const was=st.drag;st.tab.classList.remove('dragging');
+    if(!st||e.pointerId!==st.pid)return;clearTimeout(st.timer);const was=st.drag,t=st.tab;
     if(was){
-      const ids=[...bar.querySelectorAll('.tab')].map(t=>t.dataset.id);
-      TABS=ids.map(id=>tabById(id)).filter(Boolean).concat(TABS.filter(t=>!ids.includes(t.id)));
-      tabsSave();setTimeout(renderTabs,0);
+      const ids=tabsEls().map(x=>x.dataset.id);
+      TABS=ids.map(id=>tabById(id)).filter(Boolean).concat(TABS.filter(x=>!ids.includes(x.id)));
+      tabsSave();
+      t.style.transition='transform .16s ease';t.style.transform='translateX(0)';
+      setTimeout(()=>{t.classList.remove('dragging');renderTabs();},180);
     }
     st=null;
   };
