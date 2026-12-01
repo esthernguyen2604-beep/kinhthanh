@@ -399,6 +399,15 @@ body.ui-on .bottombar{transform:none}
   #setNav .status,#setNav #statusText{display:inline-flex}
 }
 #modeRead,#modePen{width:46px;padding:0;justify-content:center}
+/* cai dat: muc it dung gap lai */
+.setdet>summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;margin:0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper)}
+.setdet>summary::-webkit-details-marker{display:none}
+.setdet>summary::after{content:"▾";font-size:14px;letter-spacing:0}
+.setdet[open]>summary::after{content:"▴"}
+.setdet[open]>summary{margin-bottom:10px}
+/* thanh chon cau gon hang tren man hinh vua va rong */
+@media (min-width:640px){.selcolors{flex:0 1 auto;order:2}.selbar{flex-wrap:nowrap}}
+@media (max-width:639px){.selbar{padding:6px 8px 6px 12px;gap:6px}.selbar .btn{min-height:38px}.hdot{width:32px;height:32px}}
 /* mau giao dien: dai cuon ngang */
 .themes{display:flex!important;overflow-x:auto;gap:10px;padding:2px 2px 8px;scroll-snap-type:x proximity;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
 .themes .tht{flex:0 0 76px;scroll-snap-align:start}
@@ -639,7 +648,7 @@ body.kbmode #penbar{display:none}
       <div><h3 class="lbl">Trang này</h3>
         <div class="lhrow" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button type="button" id="setTags">Gắn thẻ cho trang</button><button type="button" id="setExt">Mở ở bản khác</button></div>
       </div>
-      <div id="syncBox"><h3 class="lbl">Đồng bộ qua GitHub</h3>
+      <details id="syncBox" class="setdet"><summary class="lbl">Đồng bộ qua GitHub</summary>
         <p class="hint" id="syncHint" style="margin-bottom:8px"></p>
         <label for="syncRepo" class="hint">Kho riêng tư (tên-người-dùng/tên-kho)</label>
         <input id="syncRepo" class="sinput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ten-ban/kinhthanh-ghichu">
@@ -647,8 +656,8 @@ body.kbmode #penbar{display:none}
         <input id="syncToken" class="sinput" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="dán chìa khóa vào đây">
         <div class="lhrow" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button type="button" id="syncSave">Lưu và đồng bộ</button><button type="button" id="syncOff">Tắt đồng bộ</button></div>
         <p class="hint" id="syncMsg" style="margin-top:8px"></p>
-      </div>
-      <div><h3 class="lbl">Sao lưu và chuyển máy</h3>
+      </details>
+      <details class="setdet" id="bkBox"><summary class="lbl">Sao lưu, cập nhật và cài đặt</summary>
         <div class="lhrow" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button type="button" id="bkExport">Sao lưu ra file</button><button type="button" id="bkImport">Khôi phục từ file</button></div>
         <input type="file" id="bkFile" accept=".json,application/json" hidden>
         <p class="hint" id="bkHint" style="margin-top:8px"></p>
@@ -656,7 +665,7 @@ body.kbmode #penbar{display:none}
         <div id="updBox" style="margin-top:8px;display:flex;flex-wrap:wrap;align-items:center;gap:10px"><button type="button" class="btn" id="updBtn">Kiểm tra cập nhật</button><span class="hint" id="updVer"></span></div>
         <div id="installBox" hidden style="margin-top:8px"><button type="button" class="btn" id="installBtn">Cài vào màn hình chính</button></div>
         <p class="hint" id="installHint" style="margin-top:8px" hidden></p>
-      </div>
+      </details>
       <p class="hint" id="typoHint">Trang nào đã viết tay sẽ giữ cỡ chữ, giãn dòng và kiểu chữ lúc viết để nét viết luôn khớp chữ. Các trang khác dùng cài đặt mới. Màu trang đổi được cho mọi trang.</p>
     </div>
   </div>
@@ -1652,7 +1661,7 @@ function drawPageMarks(u){
 function layoutPad(){
   const wrap=$('#padWrap');const w=wrap.clientWidth;if(!w)return;
   const cp=padComp();if(Math.abs(cp-padCompV)>.02){applyPageStyle();return;}
-  const fit=Math.min(1.6,w/PADW);S.padScale=clamp(fit*PADP.z,.3,4);
+  const fit=Math.min(1.3,w/PADW);S.padScale=clamp(fit*PADP.z,.3,4);
   const pad=$('#pad');pad.style.transform=`scale(${S.padScale})`;pad.style.left=Math.max(0,Math.round((w-PADW*S.padScale)/2))+'px';
   {const u=pageUnit();const need=Math.max(padMaxY(),textBottom())+Math.round(u*.6);const want=Math.max(u,Math.ceil(need/120)*120);if(want!==PADH&&!(padSurface.drawing&&want<PADH)){setPadH(need);return;}}
   wrap.style.height=Math.round(PADH*S.padScale)+'px';updateDot();
@@ -2342,7 +2351,7 @@ $('#bkFile').onchange=async e=>{
   };
   row.append(yes,no);box.append(row);
 };
-const APP_VERSION='2026-12-01.1043';
+const APP_VERSION='2026-12-01.1047';
 $('#updBtn').onclick=async()=>{
   const b=$('#updBtn');b.disabled=true;
   try{
