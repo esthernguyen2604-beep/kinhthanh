@@ -1,4 +1,4 @@
-<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#24466c"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Kinh Thánh"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><style>:root{color-scheme:light;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}body{margin:0;font:14px system-ui}img{max-width:100%}[hidden]{display:none!important}</style></head><body><title>Kinh Thánh Suy Ngẫm</title>
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#4a3426"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Kinh Thánh"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><style>:root{color-scheme:light;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}body{margin:0;font:14px system-ui}img{max-width:100%}[hidden]{display:none!important}</style></head><body><title>Kinh Thánh Suy Ngẫm</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -6,10 +6,10 @@
 <style>
 /* Layout: sticky toolbar over a fixed-size journaling page (560px scripture column + ruled margin), scaled to the screen so handwriting always stays on the same words */
 :root{
-  --bg:#e7eaee; --paper:#fffffd; --ink:#1c2025; --muted:#5f6772; --line:#d6dbe2;
-  --accent:#24466c; --on-accent:#ffffff; --gilt:#94722a; --rule:rgba(36,70,108,.14);
-  --chip:#eef1f5; --panel:#f7f8fa; --danger:#a3302a; --ok:#2f6b44; --scrim:rgba(14,20,28,.45);
-  --shadow:0 1px 2px rgba(24,34,48,.10),0 10px 30px rgba(24,34,48,.10);
+  --bg:#ece2cf; --paper:#fbf6ea; --ink:#2b2118; --muted:#7a6a55; --line:#dccfb6;
+  --accent:#6b3f2a; --on-accent:#fff8ec; --gilt:#a07a2c; --rule:rgba(107,63,42,.17);
+  --chip:#efe5d1; --panel:#f4ecdb; --danger:#a3302a; --ok:#4a6b3a; --scrim:rgba(40,26,14,.45);
+  --shadow:0 1px 2px rgba(60,40,20,.12),0 10px 30px rgba(60,40,20,.12);
   --tag-s:52%; --tag-l:90%; --tag-fl:26%;
   --ink-filter:none; --hl-blend:multiply; --hl-op:.42;
   --f-text:"Literata","Noto Serif",Georgia,"Times New Roman",serif;
@@ -17,9 +17,9 @@
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
-    --bg:#0f1215; --paper:#191d22; --ink:#e4e1d9; --muted:#9ca5b0; --line:#2c323a;
-    --accent:#9bbce4; --on-accent:#0e1621; --gilt:#d4b062; --rule:rgba(155,188,228,.14);
-    --chip:#232a32; --panel:#151a1f; --danger:#ec8079; --ok:#84c99c; --scrim:rgba(0,0,0,.6);
+    --bg:#15100b; --paper:#201a14; --ink:#eadfca; --muted:#a99a82; --line:#372e22;
+    --accent:#d9b27c; --on-accent:#1a130c; --gilt:#d4b062; --rule:rgba(217,178,124,.15);
+    --chip:#2a2218; --panel:#1b1611; --danger:#ec8079; --ok:#9bc18a; --scrim:rgba(0,0,0,.6);
     --shadow:0 1px 2px rgba(0,0,0,.45),0 10px 30px rgba(0,0,0,.35);
     --tag-s:38%; --tag-l:24%; --tag-fl:85%;
     --ink-filter:invert(1) hue-rotate(180deg); --hl-blend:normal; --hl-op:.32;
@@ -27,9 +27,9 @@
   }
 }
 :root[data-theme="dark"]{
-  --bg:#0f1215; --paper:#191d22; --ink:#e4e1d9; --muted:#9ca5b0; --line:#2c323a;
-  --accent:#9bbce4; --on-accent:#0e1621; --gilt:#d4b062; --rule:rgba(155,188,228,.14);
-  --chip:#232a32; --panel:#151a1f; --danger:#ec8079; --ok:#84c99c; --scrim:rgba(0,0,0,.6);
+  --bg:#15100b; --paper:#201a14; --ink:#eadfca; --muted:#a99a82; --line:#372e22;
+  --accent:#d9b27c; --on-accent:#1a130c; --gilt:#d4b062; --rule:rgba(217,178,124,.15);
+  --chip:#2a2218; --panel:#1b1611; --danger:#ec8079; --ok:#9bc18a; --scrim:rgba(0,0,0,.6);
   --shadow:0 1px 2px rgba(0,0,0,.45),0 10px 30px rgba(0,0,0,.35);
   --tag-s:38%; --tag-l:24%; --tag-fl:85%;
   --ink-filter:invert(1) hue-rotate(180deg); --hl-blend:normal; --hl-op:.32;
@@ -1346,8 +1346,8 @@ function applyTheme(id){
   st.setProperty('--muted',`${MIXD}${k} 62%,${p})`);
   st.setProperty('--chip',`${MIXD}${k} 9%,${p})`);
   st.setProperty('--gilt',d?'#d4b062':'#94722a');
-  st.setProperty('--accent',d?'#9bbce4':'#24466c');
-  st.setProperty('--on-accent',d?'#0e1621':'#ffffff');
+  st.setProperty('--accent',d?'#d9b27c':'#6b3f2a');
+  st.setProperty('--on-accent',d?'#1a130c':'#fff8ec');
   st.setProperty('--danger',d?'#ec8079':'#a3302a');
   st.setProperty('--ok',d?'#84c99c':'#2f6b44');
   st.setProperty('--scrim',d?'rgba(0,0,0,.6)':'rgba(14,20,28,.45)');
@@ -2385,7 +2385,7 @@ $('#bkFile').onchange=async e=>{
   };
   row.append(yes,no);box.append(row);
 };
-const APP_VERSION='2026-12-01.1601';
+const APP_VERSION='2026-12-01.1835';
 $('#updBtn').onclick=async()=>{
   const b=$('#updBtn');b.disabled=true;
   try{
