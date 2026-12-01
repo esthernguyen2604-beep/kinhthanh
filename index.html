@@ -445,7 +445,7 @@ body.ui-on .bottombar{transform:none}
 .aimsg{max-width:92%;padding:10px 12px;border-radius:12px;font:16px/1.6 var(--f-text);white-space:normal;overflow-wrap:anywhere}
 .aimsg.u{align-self:flex-end;background:var(--accent);color:var(--on-accent);border-bottom-right-radius:4px}
 .aimsg.m{align-self:flex-start;background:var(--paper);border:1px solid var(--line);border-bottom-left-radius:4px}
-.aimsg.err{border-color:var(--danger);color:var(--danger)}
+.aimsg.err{border-color:var(--danger);color:var(--danger);white-space:pre-wrap;font-size:14px}
 .aimsg .note{display:block;margin-top:8px;font:12px/1.4 var(--f-ui);color:var(--muted)}
 .aibar{position:sticky;bottom:0;display:flex;gap:8px;align-items:flex-end;background:var(--panel);padding:8px 0 4px}
 #aiInput{flex:1;min-width:0;max-height:140px;resize:none;border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);padding:10px 12px;font:16px/1.4 var(--f-ui)}
@@ -2438,7 +2438,7 @@ $('#bkFile').onchange=async e=>{
   };
   row.append(yes,no);box.append(row);
 };
-const APP_VERSION='2026-12-01.2216';
+const APP_VERSION='2026-12-01.2221';
 $('#updBtn').onclick=async()=>{
   const b=$('#updBtn');b.disabled=true;
   try{
@@ -3008,7 +3008,7 @@ async function aiSend(){
   const body=JSON.stringify({systemInstruction:{parts:[{text:AI_SYS}]},contents,generationConfig:{temperature:.2,maxOutputTokens:2048}});
   const chosen=aiModelId();let extra=LS.get('aimodels',[]);if(!Array.isArray(extra))extra=[];
   const tryList=[chosen,...extra.filter(m=>m!==chosen)].slice(0,3);
-  let lastErr=null,done=false;
+  let lastErr=null,done=false;const tried=[];
   for(const model of tryList){
     for(let attempt=0;attempt<2&&!done;attempt++){
       try{
@@ -3020,7 +3020,7 @@ async function aiSend(){
         if(!txt){const why=(j.promptFeedback&&j.promptFeedback.blockReason)||(cand&&cand.finishReason)||'';throw{status:0,final:true,msg:'Gemini không trả lời được'+(why?` (${why})`:'')+'.'};}
         aiMsgs.push({r:'model',t:txt,model:model!==chosen?model:''});done=true;
       }catch(e){
-        lastErr=e;const st=e&&e.status;
+        lastErr=e;const st=e&&e.status;tried.push(`${model}: ${st===undefined?'không kết nối được':st}${e&&e.msg?' - '+String(e.msg).slice(0,90):''}`);
         if(st===400||st===403||(e&&e.final))break;
         if(st>=500||st===undefined){if(attempt===0){await new Promise(r=>setTimeout(r,1500));continue;}}
         break;
@@ -3029,7 +3029,7 @@ async function aiSend(){
     if(done)break;
     const st=lastErr&&lastErr.status;if(st===400||st===403||(lastErr&&lastErr.final))break;
   }
-  if(!done)aiMsgs.push({r:'err',t:aiErrText(lastErr)});
+  if(!done){if(lastErr)lastErr.tried=tried;aiMsgs.push({r:'err',t:aiErrText(lastErr)+(tried.length?'\n\nChi tiết từng lần thử:\n'+tried.join('\n'):'')});}
   aiBusy=false;aiRender(true);
 }
 function openAi(useSel){
