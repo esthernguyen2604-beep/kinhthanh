@@ -1642,7 +1642,7 @@ function applyPageStyle(){
   const comp=padCompV=padComp();
   const pl=Math.round((PSPACE[ps]||36)*comp);pad.style.setProperty('--pl',pl+'px');
   const tx=(note&&note.tx)||{};const fs=Math.round(clamp(Math.round(+tx.s||18),12,36)*comp);
-  pad.style.setProperty('--cp',comp);pad.style.setProperty('--tl',Math.round(28*comp)+'px');pad.style.setProperty('--tw',(PADW-2*Math.round(28*comp))+'px');
+  pad.style.setProperty('--cp',comp);const mg=Math.round((comp>1?9:28)*comp);pad.style.setProperty('--tl',mg+'px');pad.style.setProperty('--tw',(PADW-2*mg)+'px');
   pad.style.setProperty('--tfs',fs+'px');pad.style.setProperty('--tlh',pl*Math.max(1,Math.ceil(fs*1.4/pl))+'px');
   pad.style.setProperty('--tff',(FONTS[tx.f]||FONTS.literata).css);
   if(/^#[0-9a-f]{6}$/i.test(tx.c||''))pad.style.setProperty('--tc',tx.c);else pad.style.removeProperty('--tc');
@@ -2295,7 +2295,7 @@ $('#bkFile').onchange=async e=>{
   };
   row.append(yes,no);box.append(row);
 };
-const APP_VERSION='2026-12-01.1021';
+const APP_VERSION='2026-12-01.1029';
 $('#updBtn').onclick=async()=>{
   const b=$('#updBtn');b.disabled=true;
   try{
