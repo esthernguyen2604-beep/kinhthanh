@@ -2439,7 +2439,7 @@ $('#bkFile').onchange=async e=>{
   };
   row.append(yes,no);box.append(row);
 };
-const APP_VERSION='2026-12-01.2223';
+const APP_VERSION='2026-12-01.2229';
 $('#updBtn').onclick=async()=>{
   const b=$('#updBtn');b.disabled=true;
   try{
@@ -2979,6 +2979,7 @@ function aiErrText(e){
   if(s===400||s===403)return 'Khóa Gemini không đúng hoặc chưa được phép dùng. Kiểm tra lại khóa trong ⋯ > Hỏi đáp Kinh Thánh với Gemini. '+((e&&e.msg)||'');
   if(s===404)return 'Mô hình đã chọn không còn dùng được. Hãy chọn mô hình khác trong cài đặt. '+((e&&e.msg)||'');
   if(s===429)return 'Đã hết hạn mức miễn phí tạm thời của các mô hình. Hãy đợi một lúc rồi hỏi lại.';
+  if(s==='timeout')return 'Gemini phản hồi quá chậm (hơn 30 giây) nên app đã bỏ qua mô hình đó. Hãy hỏi lại hoặc đợi vài phút.';
   if(s>=500)return `Máy chủ Gemini đang quá tải (mã ${s}). App đã tự thử lại và thử mô hình khác nhưng chưa được. Hãy đợi vài phút rồi hỏi lại. ${(e&&e.msg)||''}`;
   return (e&&e.msg)||'Chưa kết nối được tới Gemini. Kiểm tra mạng rồi thử lại.';
 }
@@ -2997,41 +2998,73 @@ function aiRender(scroll){
     else{m.innerHTML=aiFmt(msg.t)+(msg.model?`<span class="note">Mô hình ${esc(msg.model)} trả lời vì mô hình đã chọn đang quá tải.</span>`:'')+'<span class="note">Do AI soạn, có thể sai hoặc dẫn nguồn chưa chính xác. Hãy đối chiếu lại với Kinh Thánh và chú giải.</span>';}
     host.append(m);
   });
-  if(aiBusy)host.append(mk('div','aimsg m','Đang trả lời…'));
+  if(aiBusy&&!aiStreaming){const be=mk('div','aimsg m',`${aiStatus} ${Math.round((Date.now()-aiT0)/1000)} giây`);be.id='aiBusyEl';host.append(be);}
+  $('#aiSend').textContent=aiBusy?'Dừng':'Gửi';
   if(scroll){const sh=$('#aiSheet');sh.scrollTop=sh.scrollHeight;}
 }
 function aiGrow(){const t=$('#aiInput');t.style.height='auto';t.style.height=Math.min(140,t.scrollHeight)+'px';}
+let aiStatus='',aiT0=0,aiTimer=0,aiCtl=null,aiStreaming=false,aiLiveRaf=0;
+function aiLive(){if(aiLiveRaf)return;aiLiveRaf=requestAnimationFrame(()=>{aiLiveRaf=0;aiRender(true);});}
+function aiTick(){clearInterval(aiTimer);aiTimer=setInterval(()=>{const el=$('#aiBusyEl');if(el)el.textContent=`${aiStatus} ${Math.round((Date.now()-aiT0)/1000)} giây`;},1000);}
 async function aiSend(){
-  if(aiBusy)return;const q=$('#aiInput').value.trim();if(!q)return;if(!aiKey()){aiRender();return;}
-  aiMsgs.push({r:'user',t:q});$('#aiInput').value='';aiGrow();aiBusy=true;aiRender(true);
+  if(aiBusy){if(aiCtl)aiCtl.abort();return;}
+  const q=$('#aiInput').value.trim();if(!q)return;if(!aiKey()){aiRender();return;}
+  aiMsgs.push({r:'user',t:q});$('#aiInput').value='';aiGrow();aiBusy=true;aiStreaming=false;aiStatus='Đang gửi câu hỏi…';aiT0=Date.now();aiTick();aiRender(true);
   const hist=aiMsgs.filter(m=>m.r!=='err');
   const contents=hist.map((m,i)=>({role:m.r==='user'?'user':'model',parts:[{text:(i===0?`NGỮ CẢNH ĐANG ĐỌC (${aiCtx.label}, bản ${aiCtx.tr}):\n${aiCtx.text}\n\nCÂU HỎI: `:'')+m.t}]}));
-  const body=JSON.stringify({systemInstruction:{parts:[{text:AI_SYS}]},contents,generationConfig:{temperature:.2,maxOutputTokens:2048}});
+  const mkBody=(model,think)=>{const g={temperature:.2,maxOutputTokens:4096};if(think&&/gemini-(2\.5|3)/.test(model)&&!/pro/.test(model))g.thinkingConfig={thinkingBudget:1024};return JSON.stringify({systemInstruction:{parts:[{text:AI_SYS}]},contents,generationConfig:g});};
   const chosen=aiModelId();let extra=LS.get('aimodels',[]);if(!Array.isArray(extra)||!extra.length)extra=['gemini-2.5-flash','gemini-2.0-flash','gemini-2.5-flash-lite','gemini-flash-latest'];
   const tryList=[chosen,...extra.filter(m=>m!==chosen)].slice(0,4);
-  let lastErr=null,done=false;const tried=[];
+  const tried=[];let lastErr=null,done=false,stopped=false;
   for(const model of tryList){
-    for(let attempt=0;attempt<2&&!done;attempt++){
+    let think=true;
+    for(let attempt=0;attempt<2&&!done&&!stopped;attempt++){
+      aiStatus=`Đang hỏi ${model}${attempt?' (thử lại)':''}…`;aiRender(true);
+      const ctl=new AbortController();aiCtl=ctl;let timer=setTimeout(()=>ctl.abort(),35000);
+      let got='',fin='',blocked='';const msg={r:'model',t:'',model:model!==chosen?model:''};let pushed=false;
       try{
-        const res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(aiKey())}`,{method:'POST',headers:{'Content-Type':'application/json'},body});
-        const j=await res.json().catch(()=>({}));
-        if(!res.ok)throw{status:res.status,msg:(j.error&&j.error.message)||''};
-        const cand=j.candidates&&j.candidates[0];
-        const txt=cand&&cand.content&&Array.isArray(cand.content.parts)?cand.content.parts.map(p=>p.text||'').join(''):'';
-        if(!txt){const why=(j.promptFeedback&&j.promptFeedback.blockReason)||(cand&&cand.finishReason)||'';throw{status:0,final:true,msg:'Gemini không trả lời được'+(why?` (${why})`:'')+'.'};}
-        aiMsgs.push({r:'model',t:txt,model:model!==chosen?model:''});done=true;
+        const res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(aiKey())}`,{method:'POST',headers:{'Content-Type':'application/json'},body:mkBody(model,think),signal:ctl.signal});
+        if(!res.ok){const j=await res.json().catch(()=>({}));throw{status:res.status,msg:(j.error&&j.error.message)||''};}
+        const reader=res.body.getReader();const dec=new TextDecoder();let buf='';
+        for(;;){
+          const {value,done:d}=await reader.read();if(d)break;
+          clearTimeout(timer);timer=setTimeout(()=>ctl.abort(),30000);
+          buf+=dec.decode(value,{stream:true});
+          let idx;
+          while((idx=buf.indexOf('\n'))>=0){
+            const line=buf.slice(0,idx).trim();buf=buf.slice(idx+1);
+            if(!line.startsWith('data:'))continue;const js=line.slice(5).trim();if(!js||js==='[DONE]')continue;
+            let j;try{j=JSON.parse(js);}catch(_){continue;}
+            if(j.error)throw{status:j.error.code||500,msg:j.error.message||''};
+            const cand=j.candidates&&j.candidates[0];
+            const part=cand&&cand.content&&Array.isArray(cand.content.parts)?cand.content.parts.map(p=>p.thought?'':(p.text||'')).join(''):'';
+            if(part){got+=part;msg.t=got;if(!pushed){aiMsgs.push(msg);pushed=true;aiStreaming=true;}aiLive();}
+            if(cand&&cand.finishReason)fin=cand.finishReason;
+            if(j.promptFeedback&&j.promptFeedback.blockReason)blocked=j.promptFeedback.blockReason;
+          }
+        }
+        clearTimeout(timer);
+        if(!got)throw{status:0,final:true,msg:'Gemini không trả lời được'+((blocked||fin)?` (${blocked||fin})`:'')+'.'};
+        done=true;
       }catch(e){
+        clearTimeout(timer);
+        if(e&&e.name==='AbortError'){if(aiCtl!==ctl||ctl.userStop){stopped=true;}e=ctl.userStop?{status:'stop'}:{status:'timeout',msg:'quá thời gian chờ'};}
+        if(pushed&&got){done=true;break;}
         lastErr=e;const st=e&&e.status;tried.push(`${model}: ${st===undefined?'không kết nối được':st}${e&&e.msg?' - '+String(e.msg).slice(0,90):''}`);
+        if(st===400&&think&&/think/i.test((e&&e.msg)||'')){think=false;attempt--;continue;}
+        if(st==='stop'){stopped=true;break;}
         if(st===400||st===403||(e&&e.final))break;
-        if(st>=500||st===undefined){if(attempt===0){await new Promise(r=>setTimeout(r,1500));continue;}}
+        if((st>=500||st===undefined)&&attempt===0){await new Promise(r=>setTimeout(r,1500));continue;}
         break;
       }
     }
-    if(done)break;
+    if(done||stopped)break;
     const st=lastErr&&lastErr.status;if(st===400||st===403||(lastErr&&lastErr.final))break;
   }
-  if(!done){if(lastErr)lastErr.tried=tried;aiMsgs.push({r:'err',t:aiErrText(lastErr)+(tried.length?'\n\nChi tiết từng lần thử:\n'+tried.join('\n'):'')});}
-  aiBusy=false;aiRender(true);
+  clearInterval(aiTimer);aiCtl=null;
+  if(!done&&!stopped){if(lastErr)lastErr.tried=tried;aiMsgs.push({r:'err',t:aiErrText(lastErr)+(tried.length?'\n\nChi tiết từng lần thử:\n'+tried.join('\n'):'')});}
+  if(stopped&&!done)aiMsgs.push({r:'err',t:'Đã dừng.'});
+  aiBusy=false;aiStreaming=false;aiRender(true);
 }
 function openAi(useSel){
   const ctx=aiMakeCtx(useSel);
@@ -3070,7 +3103,7 @@ $('#aiBtn').onclick=()=>{$('#setSheet').hidden=true;afterSheet();openAi(false);}
 $('#selAi').onclick=()=>openAi(true);
 $('#aiBack').innerHTML=IC.left;$('#aiBack').onclick=()=>{$('#aiSheet').hidden=true;afterSheet();};
 $('#aiClear').onclick=()=>{aiMsgs=[];aiRender();};
-$('#aiSend').onclick=aiSend;
+$('#aiSend').onclick=()=>{if(aiBusy&&aiCtl){aiCtl.userStop=true;}aiSend();};
 $('#aiInput').addEventListener('input',aiGrow);
 $('#aiInput').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&matchMedia('(pointer:fine)').matches){e.preventDefault();aiSend();}});
 
