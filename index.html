@@ -413,6 +413,20 @@ body.ui-on .bottombar{transform:none}
 #sbarThumb{position:absolute;right:4px;width:10px;min-height:56px;border-radius:8px;background:color-mix(in srgb,var(--ink) 42%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--paper) 70%,transparent);pointer-events:auto;touch-action:none;transition:width .12s,background .12s,right .12s}
 #sbarThumb::before{content:"";position:absolute;left:-14px;right:-6px;top:-6px;bottom:-6px}
 #sbar.drag #sbarThumb{width:16px;right:2px;background:var(--accent)}
+/* tim kiem */
+.srhead{display:flex;align-items:center;gap:6px;position:sticky;top:0;z-index:3;background:var(--panel);padding:2px 0 6px}
+#srInput{flex:1;min-width:0;min-height:44px;border:0;border-bottom:2px solid var(--line);background:transparent;color:var(--ink);font:500 19px var(--f-ui);outline:none;padding:0 6px}
+#srInput:focus{border-bottom-color:var(--accent)}
+.srfilters{display:flex;flex-direction:column;gap:8px}
+.srfilters .sel{align-self:flex-start;max-width:100%}
+#srList{display:flex;flex-direction:column;gap:10px}
+.srcard{display:block;width:100%;text-align:left;border:0;border-left:4px solid var(--ink);background:var(--paper);color:var(--ink);padding:8px 12px;border-radius:0 10px 10px 0;cursor:pointer}
+.srcard:hover{background:var(--chip)}
+.srtxt{font:17px/1.6 var(--f-text);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.srref{margin-top:4px;font:700 13px var(--f-ui);color:var(--muted)}
+.srtxt mark{background:color-mix(in srgb,var(--gilt) 38%,transparent);color:inherit;border-radius:3px;padding:0 1px}
+#searchSheet .card{min-height:min(720px,100%)}
+@media (max-width:700px){#searchSheet{padding:0}#searchSheet .card{border-radius:0;min-height:100%;width:100%}}
 /* mau giao dien: dai cuon ngang */
 .themes{display:flex!important;overflow-x:auto;gap:10px;padding:2px 2px 8px;scroll-snap-type:x proximity;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
 .themes .tht{flex:0 0 76px;scroll-snap-align:start}
@@ -527,6 +541,7 @@ body.kbmode #penbar{display:none}
       <button type="button" id="modePen" aria-pressed="false"></button>
     </div>
     <button type="button" class="btn iconbtn" id="viewBtn" aria-pressed="true"></button>
+    <button type="button" class="btn iconbtn" id="searchBtn" aria-label="Tìm trong Kinh Thánh" title="Tìm kiếm"></button>
     <span class="spacer"></span>
     <button type="button" class="btn iconbtn" id="moreBtn" aria-label="Menu: chữ, trang, sổ ghi chú, tiến độ" title="Menu"></button>
   </div>
@@ -615,6 +630,19 @@ body.kbmode #penbar{display:none}
     </div>
     <div id="noteTagsBox"><h3 class="lbl">Thẻ phân loại</h3><div id="noteTags"></div></div>
     <div id="padPenSlot"><button type="button" id="modeSwap"></button><div id="kbbar"></div><button type="button" id="zoomLock" aria-pressed="false"></button></div>
+  </div>
+</div>
+
+<div class="sheet" id="searchSheet" hidden>
+  <div class="card searchcard" role="dialog" aria-modal="true" aria-label="Tìm trong Kinh Thánh">
+    <div class="srhead">
+      <button type="button" class="btn iconbtn ghost" id="srBack" aria-label="Đóng tìm kiếm"></button>
+      <input id="srInput" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Tìm từ khóa hoặc cụm từ…" aria-label="Từ khóa tìm kiếm">
+      <button type="button" class="btn iconbtn ghost" id="srClear" aria-label="Xóa từ khóa">✕</button>
+    </div>
+    <div class="srfilters"><select id="srTr" class="sel" aria-label="Bản dịch để tìm"></select><div class="tagrow" id="srScope"></div></div>
+    <div class="sub" id="srInfo"></div>
+    <div id="srList"></div>
   </div>
 </div>
 
@@ -2090,7 +2118,7 @@ function setMode(m){
   if(m==='pen'){S.sel.clear();closeFn();closeNp();if(NARROW())setUI(true);}
   renderSel();renderPagebar();
 }
-const SHEETS=['booksSheet','noteSheet','ptSheet','nbSheet','progSheet','setSheet','cmpSheet','newSheet','styleSheet'];
+const SHEETS=['booksSheet','noteSheet','ptSheet','nbSheet','progSheet','setSheet','cmpSheet','newSheet','styleSheet','searchSheet'];
 function showSheet(id){$('#'+id).hidden=false;document.body.classList.add('sheet-open');}
 function afterSheet(){if(SHEETS.every(id=>$('#'+id).hidden))document.body.classList.remove('sheet-open');}
 function closeSheets(){if(!$('#noteSheet').hidden)closeNote();SHEETS.forEach(id=>{$('#'+id).hidden=true;});document.body.classList.remove('nbtab','notetab','astab');syncZoomLock();tabsAfterClose();afterSheet();}
@@ -2357,7 +2385,7 @@ $('#bkFile').onchange=async e=>{
   };
   row.append(yes,no);box.append(row);
 };
-const APP_VERSION='2026-12-01.1554';
+const APP_VERSION='2026-12-01.1601';
 $('#updBtn').onclick=async()=>{
   const b=$('#updBtn');b.disabled=true;
   try{
@@ -2675,6 +2703,97 @@ $('#tmB').onclick=()=>openTab('b');
 $('#tmN').onclick=()=>openTab('nb');
 $('#tmM').onclick=()=>{closeTabMenu();openNoteKey(null,[]);};
 document.addEventListener('pointerdown',e=>{if(tabMenuOpen&&!e.target.closest('#tabMenu')&&!e.target.closest('#tabAdd'))closeTabMenu();});
+
+/* ---------- tim kiem trong Kinh Thanh ---------- */
+const SIDX={};let srScope='all',srTimer=0,srShown=40,srRes=[],srTok=[],srTr='';
+function nrmMap(raw){
+  let n='';const map=[];let prevSp=true;
+  for(let i=0;i<raw.length;i++){
+    const ch=raw[i];let c;
+    if(ch==='đ'||ch==='Đ')c='d';else{const b=ch.normalize('NFD')[0].toLowerCase();c=/[a-z0-9]/.test(b)?b:' ';}
+    if(c===' '){if(prevSp)continue;prevSp=true;}else prevSp=false;
+    n+=c;map.push(i);
+  }
+  return{n:n.trim(),map};
+}
+const nrmQ=q=>nrmMap(q).n;
+async function srIndex(tr){
+  if(SIDX[tr])return SIDX[tr];
+  const B=S.bible[tr]||await loadTr(tr);const out=[];
+  for(let b=0;b<B.length;b++){const bk=B[b]||[];for(let c=0;c<bk.length;c++){const ch=bk[c]||[];for(let v=0;v<ch.length;v++){const t=ch[v];if(t)out.push({b,c:c+1,v:v+1,n:nrmMap(t).n,o:out.length});}}}
+  return SIDX[tr]=out;
+}
+function srRun(idx,q,scope,B){
+  const nq=nrmQ(q);if(nq.length<2)return{res:[],toks:[]};
+  const toks=[...new Set(nq.split(' ').filter(Boolean))];const need=toks.length>2?Math.ceil(toks.length/2):1;
+  const rawq=q.toLowerCase().replace(/[-‐‑–—]/g,' ').replace(/\s+/g,' ').trim();
+  const res=[];
+  for(const e of idx){
+    if(scope==='ot'&&e.b>=39)continue;if(scope==='nt'&&e.b<39)continue;if(scope==='cur'&&e.b!==S.b)continue;
+    const n=e.n;let hit=0,pmin=1e9,pmax=-1;
+    for(const t of toks){const p=n.indexOf(t);if(p>=0){hit++;if(p<pmin)pmin=p;if(p>pmax)pmax=p;}}
+    if(hit<need)continue;
+    let sc=hit/toks.length*500;
+    const ph=n.includes(nq);
+    if(ph){sc+=1000;const raw=(B[e.b][e.c-1][e.v-1]||'').toLowerCase().replace(/[-‐‑–—]/g,' ').replace(/\s+/g,' ');if(raw.includes(rawq))sc+=200;}
+    if(hit>1)sc+=100/(1+(pmax-pmin)/15);
+    sc+=100*nq.length/Math.max(n.length,20);
+    res.push({e,sc});
+  }
+  res.sort((a,b)=>b.sc-a.sc||a.e.o-b.e.o);
+  return{res,toks};
+}
+function srHtml(raw,toks){
+  const {n,map}=nrmMap(raw);const iv=[];
+  for(const t of toks){let i=n.indexOf(t);while(i>=0){iv.push([map[i],map[i+t.length-1]+1]);i=n.indexOf(t,i+t.length);}}
+  if(!iv.length)return esc(raw);
+  iv.sort((a,b)=>a[0]-b[0]);const m=[];for(const x of iv){const l=m[m.length-1];if(l&&x[0]<=l[1])l[1]=Math.max(l[1],x[1]);else m.push(x.slice());}
+  let h='',p=0;for(const [a,b] of m){h+=esc(raw.slice(p,a))+'<mark>'+esc(raw.slice(a,b))+'</mark>';p=b;}return h+esc(raw.slice(p));
+}
+function srCards(from,to){
+  const list=$('#srList');const B=S.bible[srTr];
+  srRes.slice(from,to).forEach(({e})=>{
+    const raw=B[e.b][e.c-1][e.v-1]||'';
+    const b=mk('button','srcard');b.type='button';
+    const t=mk('div','srtxt');t.innerHTML=srHtml(raw,srTok);
+    b.append(t,mk('div','srref',`${refV(e.b,e.c,e.v)} ${cmpAb(srTr)}`));
+    b.onclick=()=>{
+      closeSheets();if(srTr!==S.tr)S.tr=srTr;S.b=e.b;S.c=e.c;
+      renderChapter().then(()=>{S.sel.clear();S.sel.add(e.v);renderSel();const el=versesEl.querySelector(`.v[data-v="${e.v}"]`);if(el){const y=el.getBoundingClientRect().top+scrollY-(NARROW()?120:160);window.scrollTo({top:Math.max(0,y),behavior:'smooth'});}if(NARROW())setUI(true);});
+    };
+    list.append(b);
+  });
+  const old=$('#srMore');if(old)old.remove();
+  if(to<srRes.length){const m=mk('button','btn','Hiện thêm kết quả');m.type='button';m.id='srMore';m.onclick=()=>{srShown+=40;srCards(to,srShown);};list.append(m);}
+}
+async function srSearch(){
+  const q=$('#srInput').value.trim();const list=$('#srList'),info=$('#srInfo');
+  srTr=$('#srTr').value;list.textContent='';srShown=40;
+  if(nrmQ(q).length<2){info.textContent=q?'Gõ thêm ít nhất 2 chữ cái.':'Gõ từ khóa hoặc cụm từ. Kết quả gần từ khóa nhất hiện đầu tiên.';srRes=[];return;}
+  info.textContent='Đang tìm…';
+  let idx;try{idx=await srIndex(srTr);}catch(e){info.textContent='Chưa tải được bản dịch này. Hãy kiểm tra mạng.';return;}
+  if($('#srInput').value.trim()!==q||$('#srTr').value!==srTr)return;
+  const B=S.bible[srTr];const r=srRun(idx,q,srScope,B);srRes=r.res;srTok=r.toks;
+  info.textContent=srRes.length?`${nf(srRes.length)} kết quả, gần từ khóa nhất ở trên.`:'Không tìm thấy kết quả nào. Thử từ khóa ngắn hơn hoặc ít dấu hơn.';
+  srCards(0,srShown);
+}
+function srScopeUi(){
+  const host=$('#srScope');host.textContent='';
+  [['all','Tất cả'],['ot','Cựu Ước'],['nt','Tân Ước'],['cur','Sách đang đọc']].forEach(([id,n])=>{const b=mk('button','tag',n);b.type='button';b.style.setProperty('--h',212);b.setAttribute('aria-pressed',srScope===id?'true':'false');b.onclick=()=>{srScope=id;srScopeUi();srSearch();};host.append(b);});
+}
+function openSearch(){
+  const sel=$('#srTr');if(!sel.options.length)sel.innerHTML=$('#trSel').innerHTML;sel.value=S.tr;
+  srScopeUi();showSheet('searchSheet');srSearch();
+  setTimeout(()=>{const i=$('#srInput');i.focus();i.select();},60);
+}
+$('#searchBtn').innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>';
+$('#searchBtn').onclick=openSearch;
+$('#srBack').innerHTML=IC.left;$('#srBack').onclick=()=>{$('#searchSheet').hidden=true;afterSheet();};
+$('#srClear').onclick=()=>{$('#srInput').value='';srSearch();$('#srInput').focus();};
+$('#srInput').addEventListener('input',()=>{clearTimeout(srTimer);srTimer=setTimeout(srSearch,200);});
+$('#srInput').addEventListener('keydown',e=>{if(e.key==='Enter'){clearTimeout(srTimer);srSearch();e.target.blur();}});
+$('#srTr').onchange=srSearch;
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='f'&&$('#searchSheet').hidden&&!document.body.classList.contains('notetab')){e.preventDefault();openSearch();}});
 
 /* thanh keo cuon nho khi viet tay */
 (function(){
