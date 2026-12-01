@@ -408,6 +408,11 @@ body.ui-on .bottombar{transform:none}
 /* thanh chon cau gon hang tren man hinh vua va rong */
 @media (min-width:640px){.selcolors{flex:0 1 auto;order:2}.selbar{flex-wrap:nowrap}}
 @media (max-width:639px){.selbar{padding:6px 8px 6px 12px;gap:6px}.selbar .btn{min-height:38px}.hdot{width:32px;height:32px}}
+/* thanh keo nho de cuon khi dang viet */
+#sbar{position:fixed;right:0;width:30px;z-index:34;pointer-events:none}
+#sbarThumb{position:absolute;right:4px;width:10px;min-height:56px;border-radius:8px;background:color-mix(in srgb,var(--ink) 42%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--paper) 70%,transparent);pointer-events:auto;touch-action:none;transition:width .12s,background .12s,right .12s}
+#sbarThumb::before{content:"";position:absolute;left:-14px;right:-6px;top:-6px;bottom:-6px}
+#sbar.drag #sbarThumb{width:16px;right:2px;background:var(--accent)}
 /* mau giao dien: dai cuon ngang */
 .themes{display:flex!important;overflow-x:auto;gap:10px;padding:2px 2px 8px;scroll-snap-type:x proximity;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
 .themes .tht{flex:0 0 76px;scroll-snap-align:start}
@@ -759,6 +764,7 @@ body.kbmode #penbar{display:none}
     <button type="button" id="tmN">Tab Sổ suy ngẫm <small>ghi chú, màu tô</small></button>
   </div>
 </div>
+<div id="sbar" hidden aria-hidden="true"><div id="sbarThumb"></div></div>
 <div class="toast" id="toast" role="status" hidden></div>
 
 <script>
@@ -2351,7 +2357,7 @@ $('#bkFile').onchange=async e=>{
   };
   row.append(yes,no);box.append(row);
 };
-const APP_VERSION='2026-12-01.1047';
+const APP_VERSION='2026-12-01.1554';
 $('#updBtn').onclick=async()=>{
   const b=$('#updBtn');b.disabled=true;
   try{
@@ -2669,6 +2675,40 @@ $('#tmB').onclick=()=>openTab('b');
 $('#tmN').onclick=()=>openTab('nb');
 $('#tmM').onclick=()=>{closeTabMenu();openNoteKey(null,[]);};
 document.addEventListener('pointerdown',e=>{if(tabMenuOpen&&!e.target.closest('#tabMenu')&&!e.target.closest('#tabAdd'))closeTabMenu();});
+
+/* thanh keo cuon nho khi viet tay */
+(function(){
+  const bar=$('#sbar'),th=$('#sbarThumb');const cl=document.body.classList;let drag=null;
+  const want=()=>{if(innerWidth>=1181&&matchMedia('(pointer:fine)').matches)return false;return cl.contains('notetab')||cl.contains('pen-on');};
+  function geom(){
+    const note=cl.contains('notetab');const el=note?$('#noteSheet'):document.scrollingElement;
+    const sh=el.scrollHeight,ch=note?el.clientHeight:innerHeight,st=el.scrollTop;
+    const top=Math.max(0,chromeEl.getBoundingClientRect().bottom)+8;let bot=innerHeight-8;
+    const dock=note?$('#padPenSlot'):$('#penSlot');
+    if(dock&&!dock.hidden){const r=dock.getBoundingClientRect();if(r.height>0&&r.top>top)bot=Math.min(bot,r.top-8);}
+    return{el,sh,ch,st,top,bot};
+  }
+  function update(){
+    if(!want()){bar.hidden=true;return;}
+    const g=geom();const max=g.sh-g.ch;
+    if(max<24||g.bot-g.top<80){bar.hidden=true;return;}
+    bar.hidden=false;const tr=g.bot-g.top;const tH=Math.max(56,Math.min(tr,tr*g.ch/g.sh));
+    bar.style.top=g.top+'px';bar.style.height=tr+'px';
+    if(!drag)th.style.height=tH+'px';
+    th.style.top=((tr-th.offsetHeight)*(g.st/max))+'px';
+  }
+  th.addEventListener('pointerdown',e=>{drag={id:e.pointerId,off:e.clientY-th.getBoundingClientRect().top};try{th.setPointerCapture(e.pointerId);}catch(_){}bar.classList.add('drag');e.preventDefault();});
+  th.addEventListener('pointermove',e=>{
+    if(!drag||e.pointerId!==drag.id)return;
+    const g=geom();const tr=g.bot-g.top,tH=th.offsetHeight;
+    const y=Math.max(0,Math.min(tr-tH,e.clientY-drag.off-g.top));const ratio=(tr-tH)>0?y/(tr-tH):0;
+    g.el.scrollTop=ratio*(g.sh-g.ch);S.noUiUntil=Date.now()+500;update();e.preventDefault();
+  });
+  const end=e=>{if(drag&&e.pointerId===drag.id){drag=null;bar.classList.remove('drag');update();}};
+  th.addEventListener('pointerup',end);th.addEventListener('pointercancel',end);
+  window.addEventListener('scroll',update,{passive:true});$('#noteSheet').addEventListener('scroll',update,{passive:true});window.addEventListener('resize',update);
+  setInterval(update,400);
+})();
 
 /* ---------- boot ---------- */
 tabsInit();
