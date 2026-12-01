@@ -406,7 +406,8 @@ body.ui-on .bottombar{transform:none}
 .setdet[open]>summary::after{content:"▴"}
 .setdet[open]>summary{margin-bottom:10px}
 /* thanh chon cau gon hang tren man hinh vua va rong */
-@media (min-width:640px){.selcolors{flex:0 1 auto;order:2}.selbar{flex-wrap:nowrap}}
+@media (min-width:1180px){.selcolors{flex:0 1 auto;order:2}.selbar{flex-wrap:nowrap}}
+.selref{white-space:nowrap}
 @media (max-width:639px){.selbar{padding:6px 8px 6px 12px;gap:6px}.selbar .btn{min-height:38px}.hdot{width:32px;height:32px}}
 /* thanh keo nho de cuon khi dang viet */
 #sbar{position:fixed;right:0;width:30px;z-index:34;pointer-events:none}
@@ -2438,7 +2439,7 @@ $('#bkFile').onchange=async e=>{
   };
   row.append(yes,no);box.append(row);
 };
-const APP_VERSION='2026-12-01.2221';
+const APP_VERSION='2026-12-01.2223';
 $('#updBtn').onclick=async()=>{
   const b=$('#updBtn');b.disabled=true;
   try{
@@ -3006,8 +3007,8 @@ async function aiSend(){
   const hist=aiMsgs.filter(m=>m.r!=='err');
   const contents=hist.map((m,i)=>({role:m.r==='user'?'user':'model',parts:[{text:(i===0?`NGỮ CẢNH ĐANG ĐỌC (${aiCtx.label}, bản ${aiCtx.tr}):\n${aiCtx.text}\n\nCÂU HỎI: `:'')+m.t}]}));
   const body=JSON.stringify({systemInstruction:{parts:[{text:AI_SYS}]},contents,generationConfig:{temperature:.2,maxOutputTokens:2048}});
-  const chosen=aiModelId();let extra=LS.get('aimodels',[]);if(!Array.isArray(extra))extra=[];
-  const tryList=[chosen,...extra.filter(m=>m!==chosen)].slice(0,3);
+  const chosen=aiModelId();let extra=LS.get('aimodels',[]);if(!Array.isArray(extra)||!extra.length)extra=['gemini-2.5-flash','gemini-2.0-flash','gemini-2.5-flash-lite','gemini-flash-latest'];
+  const tryList=[chosen,...extra.filter(m=>m!==chosen)].slice(0,4);
   let lastErr=null,done=false;const tried=[];
   for(const model of tryList){
     for(let attempt=0;attempt<2&&!done;attempt++){
@@ -3037,6 +3038,7 @@ function openAi(useSel){
   if(!aiCtx||aiCtx.label!==ctx.label||aiCtx.tr!==ctx.tr)aiMsgs=[];
   aiCtx=ctx;$('#aiCtx').textContent=`Đang hỏi về: ${ctx.label} · ${ctx.tr}`;
   showSheet('aiSheet');aiRender(true);setTimeout(()=>{if(aiKey())$('#aiInput').focus();},80);
+  if(aiKey()){let l=LS.get('aimodels',[]);if(!Array.isArray(l)||!l.length)aiLoadModels();}
 }
 async function aiLoadModels(){
   const key=aiKey();const sel=$('#aiModel');const msg=$('#aiMsg');
