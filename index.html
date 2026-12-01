@@ -428,6 +428,9 @@ body.notetab .padwrap{border-radius:12px}
   body.notetab .penbar .tool{width:46px;height:42px}
   #undoBtn,#redoBtn{width:40px;min-height:40px}
 }
+#pageMarks{position:absolute;inset:0;pointer-events:none}
+.pgnum{position:absolute;right:calc(18px * var(--cp,1));transform:translateY(calc(-100% - 8px * var(--cp,1)));font:500 calc(13px * var(--cp,1)) var(--f-ui);color:var(--muted)}
+.pggap{position:absolute;left:0;right:0;height:calc(14px * var(--cp,1));transform:translateY(-50%);background:var(--bg);border-block:1px solid var(--line)}
 #modeSwap{flex:none;width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:var(--paper);display:grid;place-items:center;cursor:pointer;color:var(--ink);padding:0}
 #kbbar{display:flex;align-items:center;gap:10px;overflow-x:auto;scrollbar-width:none;min-width:0}
 #kbbar::-webkit-scrollbar{display:none}
@@ -560,12 +563,12 @@ body.kbmode #penbar{display:none}
         <textarea id="noteText" rows="1" maxlength="20000" spellcheck="true" placeholder="" aria-label="Chữ gõ trên trang"></textarea>
         <svg class="layer hl" id="padHl" xmlns="http://www.w3.org/2000/svg" width="720" height="720" viewBox="0 0 720 720"></svg>
         <svg class="layer ink" id="padInk" xmlns="http://www.w3.org/2000/svg" width="720" height="720" viewBox="0 0 720 720"></svg>
+        <div id="pageMarks" aria-hidden="true"></div>
         <div class="ecur" id="padEcur" hidden></div>
         <div class="cap" id="padCap"></div>
         <div class="padloading" id="padLoading" hidden>Đang mở trang ghi chú…</div>
       </div>
     </div>
-    <button type="button" class="btn" id="padMore" style="align-self:flex-start">+ Thêm chỗ viết</button>
     <div id="noteTagsBox"><h3 class="lbl">Thẻ phân loại</h3><div id="noteTags"></div></div>
     <p class="hint">Tự lưu khi bạn viết hoặc chọn thẻ.</p>
     <div id="padPenSlot"><button type="button" id="modeSwap"></button><div id="kbbar"></div></div>
@@ -1165,7 +1168,7 @@ function topOf(a){const t=S.tops[a];if(t!=null)return t;let best=0;for(const [v,
 const reader=new InkSurface({box:paper,cap:$('#cap'),hl:hlSvg,ink:inkSvg,ecur:$('#ecur'),pannable:true,
   scale:()=>S.scale,anchorOf,topOf,enabled:()=>S.mode==='pen'&&S.inkReady,changed:()=>onReaderChange()});
 const padSurface=new InkSurface({box:$('#pad'),cap:$('#padCap'),hl:$('#padHl'),ink:$('#padInk'),ecur:$('#padEcur'),pannable:true,scrollBox:()=>$('#noteSheet'),hBox:()=>$('#padWrap'),noTouch:()=>padPinch,
-  grow:y=>{if(y>PADH-120)setPadH(PADH+300);},
+  grow:y=>{if(y>PADH-140)setPadH(PADH+pageUnit());},
   scale:()=>S.padScale,anchorOf:()=>0,topOf:()=>0,enabled:()=>!!(note&&note.loaded)&&noteMode==='pen',changed:()=>onPadChange()});
 let active=reader;
 function updateHist(){$('#undoBtn').disabled=!active.undo.length;$('#redoBtn').disabled=!active.redo.length;}
@@ -1567,7 +1570,9 @@ const PAGE_MIN=720,PSTYLES=[['blank','Trang trống'],['lined','Đường kẻ']
 const PSNAME=Object.fromEntries(PSTYLES),PSPACE={blank:36,lined:36,thin:28,wide:44,grid:36,gridS:24,dots:28};
 let noteMode=LS.get('nmode','pen')==='kb'?'kb':'pen',padPinch=false,padCompV=1;
 function padComp(){const w=$('#padWrap').clientWidth||0;const fit=w?w/PADW:1;return fit<1?Math.min(2.4,1/fit):1;}
-function pageMin(){return Math.max(PAGE_MIN,Math.round((innerHeight-250)/(S.padScale||1)));}
+let padVhMax=0;
+function pageUnit(){padVhMax=Math.max(padVhMax,innerHeight);return Math.max(360,Math.round((padVhMax-250)/(S.padScale||1)));}
+function pageMin(){return pageUnit();}
 const PADP=(()=>{const p=LS.get('padz',null)||{};return{z:clamp(+p.z||1,.5,3),lock:!!p.lock,ps:PSNAME[p.ps]?p.ps:'lined'};})();
 const savePadP=()=>LS.set('padz',PADP);
 const TXC=['#c0392b','#d9730d','#2f9e44','#1f4fa3','#9c36b5'];
@@ -1575,18 +1580,26 @@ const IC_KB='<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" 
 const IC_VDOTS='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="5.5" r="1.7" fill="currentColor"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/><circle cx="12" cy="18.5" r="1.7" fill="currentColor"/></svg>';
 const IC_REFBOOK='<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M12 6.5C10.3 5.2 8 4.7 4.5 4.8v13c3.5-.1 5.8.4 7.5 1.7 1.7-1.3 4-1.8 7.5-1.7v-13c-3.5-.1-5.8.4-7.5 1.7zM12 6.5v13"/></svg>';
 function setPadH(h){
-  PADH=Math.max(pageMin(),Math.round(h));$('#pad').style.height=PADH+'px';
+  const u=pageUnit();PADH=Math.max(u,Math.ceil(Math.round(h)/u)*u);$('#pad').style.height=PADH+'px';drawPageMarks(u);
   for(const id of ['padHl','padInk']){const s=$('#'+id);s.setAttribute('height',PADH);s.setAttribute('viewBox',`0 0 ${PADW} ${PADH}`);}
   layoutPad();
 }
 function padMaxY(){let m=0;padSurface.geo.forEach(g=>{if(g.y1>m)m=g.y1;});return m;}
-function fitPad(){setPadH(Math.max(pageMin(),padMaxY()+260));}
+function textBottom(){const ta=$('#noteText');return ta.offsetTop+ta.offsetHeight;}
+function fitPad(){setPadH(Math.max(padMaxY(),textBottom())+140);}
+function drawPageMarks(u){
+  const host=$('#pageMarks');if(!host)return;host.textContent='';const n=Math.max(1,Math.round(PADH/u));
+  for(let k=1;k<=n;k++){
+    const lab=mk('div','pgnum',n>1||true?`${k}/${n}`:'');lab.style.top=(k*u)+'px';host.append(lab);
+    if(k<n){const gap=mk('div','pggap');gap.style.top=(k*u)+'px';host.append(gap);}
+  }
+}
 function layoutPad(){
   const wrap=$('#padWrap');const w=wrap.clientWidth;if(!w)return;
   const cp=padComp();if(Math.abs(cp-padCompV)>.02){applyPageStyle();return;}
   const fit=Math.min(1.6,w/PADW);S.padScale=clamp(fit*PADP.z,.3,4);
   const pad=$('#pad');pad.style.transform=`scale(${S.padScale})`;pad.style.left=Math.max(0,Math.round((w-PADW*S.padScale)/2))+'px';
-  if(PADH<pageMin()){setPadH(pageMin());return;}
+  {const u=pageUnit();const want=Math.max(u,Math.ceil((Math.max(padMaxY(),textBottom())+140)/u)*u);if(want!==PADH&&!(padSurface.drawing&&want<PADH)){setPadH(want);return;}}
   wrap.style.height=Math.round(PADH*S.padScale)+'px';updateDot();
 }
 function setPadZoom(z){PADP.z=clamp(Math.round(z*100)/100,.5,3);savePadP();layoutPad();npMenuInfo();}
@@ -1600,7 +1613,7 @@ function applyPageStyle(){
   const comp=padCompV=padComp();
   const pl=Math.round((PSPACE[ps]||36)*comp);pad.style.setProperty('--pl',pl+'px');
   const tx=(note&&note.tx)||{};const fs=Math.round(clamp(Math.round(+tx.s||18),12,36)*comp);
-  pad.style.setProperty('--tl',Math.round(28*comp)+'px');pad.style.setProperty('--tw',(PADW-2*Math.round(28*comp))+'px');
+  pad.style.setProperty('--cp',comp);pad.style.setProperty('--tl',Math.round(28*comp)+'px');pad.style.setProperty('--tw',(PADW-2*Math.round(28*comp))+'px');
   pad.style.setProperty('--tfs',fs+'px');pad.style.setProperty('--tlh',pl*Math.max(1,Math.ceil(fs*1.4/pl))+'px');
   pad.style.setProperty('--tff',(FONTS[tx.f]||FONTS.literata).css);
   if(/^#[0-9a-f]{6}$/i.test(tx.c||''))pad.style.setProperty('--tc',tx.c);else pad.style.removeProperty('--tc');
@@ -1610,7 +1623,7 @@ function growText(){
   const ta=$('#noteText');ta.style.height='auto';
   const pl=parseFloat($('#pad').style.getPropertyValue('--pl'))||36;
   const h=Math.max(pl*2,ta.scrollHeight);ta.style.height=h+'px';
-  const bottom=ta.offsetTop+h;if(bottom+pl*4>PADH)setPadH(bottom+pl*8);
+  fitPad();
 }
 function setNoteMode(m,focus){
   noteMode=m;LS.set('nmode',m);document.body.classList.toggle('kbmode',m==='kb');
@@ -1760,7 +1773,7 @@ function openRefInReading(r){
 }
 async function loadNoteInk(key,m){
   showSheet('noteSheet');$('#padPenSlot').append($('#penbar'));active=padSurface;renderPenbar();
-  padSurface.setStrokes([]);setPadH(PAGE_MIN);
+  padSurface.setStrokes([]);setPadH(0);
   tagPicker($('#noteTags'),'newTagNote',()=>note?note.tags:[],id=>{if(!note)return;const i=note.tags.indexOf(id);if(i>=0)note.tags.splice(i,1);else note.tags.push(id);note.dirty=true;saveNote();});
   resetDel();
   const pl=$('#padLoading');
@@ -1781,8 +1794,7 @@ async function loadNoteInk(key,m){
 $('#noteText').addEventListener('input',e=>{if(!note)return;note.text=e.target.value;growText();noteTouch();});
 $('#noteTitle').addEventListener('input',e=>{if(!note)return;note.title=e.target.value;noteTouch();});
 $('#noteAddRef').onclick=()=>openNewNote();
-$('#padMore').onclick=()=>{setPadH(PADH+432);const sb=$('#noteSheet');setTimeout(()=>{sb.scrollTo({top:sb.scrollTop+300,behavior:'smooth'});},50);};
-function onPadChange(){if(!note)return;const my=padMaxY();if(my+200>PADH)setPadH(my+360);noteTouch();}
+function onPadChange(){if(!note)return;fitPad();noteTouch();}
 function saveNote(){
   clearTimeout(padTimer);if(!note||!note.dirty)return;note.dirty=false;
   const n=note;const strokes=padSurface.strokes.slice();
@@ -2241,7 +2253,7 @@ $('#bkFile').onchange=async e=>{
   };
   row.append(yes,no);box.append(row);
 };
-const APP_VERSION='2026-12-01.0948';
+const APP_VERSION='2026-12-01.0952';
 $('#updBtn').onclick=async()=>{
   const b=$('#updBtn');b.disabled=true;
   try{
