@@ -2439,7 +2439,7 @@ $('#bkFile').onchange=async e=>{
   };
   row.append(yes,no);box.append(row);
 };
-const APP_VERSION='2026-12-01.2229';
+const APP_VERSION='2026-12-01.2234';
 $('#updBtn').onclick=async()=>{
   const b=$('#updBtn');b.disabled=true;
   try{
@@ -2964,7 +2964,7 @@ const AI_SYS=[
 'QUY TẮC NGHIÊM: (1) KHÔNG tự đưa ra bài học, áp dụng, lời khuyên, cảm nghĩ, lời cầu nguyện hay kết luận riêng. (2) Chỉ nêu điều bạn chắc chắn. Nếu không chắc, nói rõ "Tôi không chắc về điều này". Nếu các nhà thần học Tin Lành có nhiều quan điểm, trình bày từng quan điểm kèm nguồn. (3) Không bịa nguồn, tên sách, số trang hay lời trích. Chỉ ghi nguồn khi biết chắc; nếu chưa có nguồn cụ thể thì ghi "chưa có nguồn cụ thể". (4) Khi trích Kinh Thánh, ghi rõ sách, chương, câu. (5) Trả lời bằng tiếng Việt, đi thẳng vào nội dung, không chào hỏi, không mở đầu dài; dùng gạch đầu dòng ngắn khi cần. (6) Kết thúc bằng mục "Nguồn tham khảo:" liệt kê các tham chiếu Kinh Thánh và tài liệu đã dùng. (7) Nếu câu hỏi không liên quan đến Kinh Thánh hay thần học Tin Lành, từ chối ngắn gọn.'
 ].join('\n');
 const aiKey=()=>String(LS.get('aikey','')||'');
-const aiModelId=()=>String(LS.get('aimodel','')||'gemini-2.5-flash');
+const aiModelId=()=>{let m=String(LS.get('aimodel','')||'');if(LS.get('aimv',0)!==2){m='gemini-2.5-flash';LS.set('aimodel',m);LS.set('aimv',2);}return m||'gemini-2.5-flash';};
 let aiMsgs=[],aiCtx=null,aiBusy=false;
 function aiMakeCtx(useSel){
   const b=S.b,c=S.c;let vs=[];
@@ -2979,7 +2979,7 @@ function aiErrText(e){
   if(s===400||s===403)return 'Khóa Gemini không đúng hoặc chưa được phép dùng. Kiểm tra lại khóa trong ⋯ > Hỏi đáp Kinh Thánh với Gemini. '+((e&&e.msg)||'');
   if(s===404)return 'Mô hình đã chọn không còn dùng được. Hãy chọn mô hình khác trong cài đặt. '+((e&&e.msg)||'');
   if(s===429)return 'Đã hết hạn mức miễn phí tạm thời của các mô hình. Hãy đợi một lúc rồi hỏi lại.';
-  if(s==='timeout')return 'Gemini phản hồi quá chậm (hơn 30 giây) nên app đã bỏ qua mô hình đó. Hãy hỏi lại hoặc đợi vài phút.';
+  if(s==='timeout')return 'Gemini phản hồi quá chậm nên app đã bỏ qua mô hình đó. Hãy hỏi lại hoặc đợi vài phút.';
   if(s>=500)return `Máy chủ Gemini đang quá tải (mã ${s}). App đã tự thử lại và thử mô hình khác nhưng chưa được. Hãy đợi vài phút rồi hỏi lại. ${(e&&e.msg)||''}`;
   return (e&&e.msg)||'Chưa kết nối được tới Gemini. Kiểm tra mạng rồi thử lại.';
 }
@@ -3012,7 +3012,7 @@ async function aiSend(){
   aiMsgs.push({r:'user',t:q});$('#aiInput').value='';aiGrow();aiBusy=true;aiStreaming=false;aiStatus='Đang gửi câu hỏi…';aiT0=Date.now();aiTick();aiRender(true);
   const hist=aiMsgs.filter(m=>m.r!=='err');
   const contents=hist.map((m,i)=>({role:m.r==='user'?'user':'model',parts:[{text:(i===0?`NGỮ CẢNH ĐANG ĐỌC (${aiCtx.label}, bản ${aiCtx.tr}):\n${aiCtx.text}\n\nCÂU HỎI: `:'')+m.t}]}));
-  const mkBody=(model,think)=>{const g={temperature:.2,maxOutputTokens:4096};if(think&&/gemini-(2\.5|3)/.test(model)&&!/pro/.test(model))g.thinkingConfig={thinkingBudget:1024};return JSON.stringify({systemInstruction:{parts:[{text:AI_SYS}]},contents,generationConfig:g});};
+  const mkBody=(model,think)=>{const g={temperature:.2,maxOutputTokens:4096};if(think&&/gemini-2\.5/.test(model)&&!/pro/.test(model))g.thinkingConfig={thinkingBudget:1024};return JSON.stringify({systemInstruction:{parts:[{text:AI_SYS}]},contents,generationConfig:g});};
   const chosen=aiModelId();let extra=LS.get('aimodels',[]);if(!Array.isArray(extra)||!extra.length)extra=['gemini-2.5-flash','gemini-2.0-flash','gemini-2.5-flash-lite','gemini-flash-latest'];
   const tryList=[chosen,...extra.filter(m=>m!==chosen)].slice(0,4);
   const tried=[];let lastErr=null,done=false,stopped=false;
@@ -3020,7 +3020,7 @@ async function aiSend(){
     let think=true;
     for(let attempt=0;attempt<2&&!done&&!stopped;attempt++){
       aiStatus=`Đang hỏi ${model}${attempt?' (thử lại)':''}…`;aiRender(true);
-      const ctl=new AbortController();aiCtl=ctl;let timer=setTimeout(()=>ctl.abort(),35000);
+      const ctl=new AbortController();aiCtl=ctl;const lastModel=model===tryList[tryList.length-1];let timer=setTimeout(()=>ctl.abort(),lastModel?35000:15000);
       let got='',fin='',blocked='';const msg={r:'model',t:'',model:model!==chosen?model:''};let pushed=false;
       try{
         const res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(aiKey())}`,{method:'POST',headers:{'Content-Type':'application/json'},body:mkBody(model,think),signal:ctl.signal});
@@ -3083,8 +3083,8 @@ async function aiLoadModels(){
     const list=(j.models||[]).filter(m=>/^models\/gemini-/.test(m.name)&&(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>m.name.replace('models/',''));
     const stable=list.filter(n=>!/(preview|exp|thinking|image|tts|live|audio|vision|lite|learnlm|robotics|computer|-\d{3}$)/.test(n));
     const ver=n=>{const m=/gemini-(\d+(?:\.\d+)?)/.exec(n);return m?parseFloat(m[1]):0;};
-    const pick=stable.filter(n=>/flash/.test(n)).sort((a,b)=>ver(b)-ver(a)||a.length-b.length)[0]||stable[0]||list[0]||'gemini-2.5-flash';
-    {const ok=list.filter(n=>!/(image|tts|live|audio|vision|robotics|computer|learnlm|exp|thinking|-\d{3}$)/.test(n));const rank=n=>(/preview/.test(n)?100:0)+(/flash/.test(n)&&!/lite/.test(n)?0:/lite/.test(n)?10:20);const order=[...ok].sort((a,b)=>rank(a)-rank(b)||ver(b)-ver(a)||a.length-b.length);LS.set('aimodels',order);}
+    const pick=list.includes('gemini-2.5-flash')?'gemini-2.5-flash':(stable.filter(n=>/flash/.test(n)).sort((a,b)=>ver(b)-ver(a)||a.length-b.length)[0]||stable[0]||list[0]||'gemini-2.5-flash');
+    {const ok=list.filter(n=>!/(image|tts|live|audio|vision|robotics|computer|learnlm|exp|thinking|-\d{3}$)/.test(n));const rank=n=>(/preview/.test(n)?100:0)+(/flash/.test(n)&&!/lite/.test(n)?0:/lite/.test(n)?10:20);const pref=['gemini-2.5-flash','gemini-2.0-flash','gemini-2.5-flash-lite'].filter(n=>list.includes(n));const order=[...pref,...ok.filter(n=>!pref.includes(n)).sort((a,b)=>rank(a)-rank(b)||ver(b)-ver(a)||a.length-b.length)];LS.set('aimodels',order);}
     sel.textContent='';(list.length?list:[pick]).forEach(n=>{const o=document.createElement('option');o.value=n;o.textContent=n;sel.append(o);});
     const cur=LS.get('aimodel','');sel.value=list.includes(cur)?cur:pick;LS.set('aimodel',sel.value);
     msg.textContent='Khóa hợp lệ. Đang dùng mô hình '+sel.value+'.';return true;
