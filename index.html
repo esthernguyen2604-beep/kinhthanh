@@ -379,6 +379,15 @@ body.ui-on .bottombar{transform:none}
   .paper{box-shadow:none;border-radius:0}
   .chend,.credit{padding-inline:14px;box-sizing:border-box}
   body{overflow-anchor:none}
+  body.pen-on .chrome,body.pen-on.ui-on .chrome{transform:translateY(-115%)}
+  body.pen-on{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+  body.pen-on #penSlot .penbar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:8px;align-items:center}
+  body.pen-on #penSlot .penbar::-webkit-scrollbar{display:none}
+  body.pen-on #penSlot .penrow2{display:contents;flex:none}
+  body.pen-on #penSlot .penbar>*,body.pen-on #penSlot .penrow2>*{flex:none}
+  body.pen-on #toolBtns,body.pen-on #histGrp{order:0}
+  body.pen-on #penSlot .penbar .sep{display:block}
+  body.pen-on #penSlot .penDone{position:sticky;right:0;background:var(--panel);box-shadow:-10px 0 8px var(--panel);margin-left:auto;order:9}
   .chend{flex-wrap:nowrap;gap:8px}
   .chend .cn{display:none}
   .chend #prev2,.chend #next2{flex:0 0 52px;width:52px;padding:0}
@@ -1067,7 +1076,7 @@ class InkSurface{
   constructor(o){
     Object.assign(this,o);
     this.strokes=[];this.els=new Map();this.geo=new Map();this.undo=[];this.redo=[];
-    this.drawing=null;this.erasing=null;this.panning=null;this.penDown=false;this.raf=0;
+    this.drawing=null;this.erasing=null;this.panning=null;this.penDown=false;this.raf=0;this.tp=new Map();this.pan2=null;
     const cap=this.cap;
     cap.addEventListener('pointerdown',e=>this.down(e));
     cap.addEventListener('pointermove',e=>this.move(e));
@@ -1080,6 +1089,16 @@ class InkSurface{
   down(e){
     if(this.flingRaf){cancelAnimationFrame(this.flingRaf);this.flingRaf=0;}
     if(!this.enabled())return;
+    if(e.pointerType==='touch'){
+      this.tp.set(e.pointerId,[e.clientX,e.clientY]);
+      if(this.twoFinger&&this.tp.size===2){
+        const pts=[...this.tp.values()];
+        if(this.drawing){if(this.drawing.el)this.drawing.el.remove();this.drawing=null;if(this.raf){cancelAnimationFrame(this.raf);this.raf=0;}}
+        if(this.erasing){const rm=this.erasing.removed;this.erasing=null;this.ecur.hidden=true;if(rm.length)this.pushOp({k:'del',s:rm});}
+        this.panning=null;this.pan2={y0:(pts[0][1]+pts[1][1])/2,sy:window.scrollY};
+        e.preventDefault();return;
+      }
+    }
     if(e.pointerType==='touch'){
       if(this.penDown||this.drawing||this.erasing)return;
       if(this.noTouch&&this.noTouch())return;
@@ -1101,6 +1120,7 @@ class InkSurface{
     this.live();
   }
   move(e){
+    if(e.pointerType==='touch'&&this.tp.has(e.pointerId)){this.tp.set(e.pointerId,[e.clientX,e.clientY]);if(this.pan2){const pts=[...this.tp.values()];if(pts.length>=2){window.scrollTo(window.scrollX,this.pan2.sy-((pts[0][1]+pts[1][1])/2-this.pan2.y0));}e.preventDefault();return;}}
     if(this.panning&&e.pointerId===this.panning.id){
       const P=this.panning;{const now=performance.now(),dtm=now-P.t;if(dtm>0){P.vy=.75*P.vy+.25*((P.ly-e.clientY)/dtm);}P.ly=e.clientY;P.t=now;}
       if(P.sb){P.sb.scrollTop=P.sy-(e.clientY-P.y);P.w.scrollLeft=P.wl-(e.clientX-P.x);return;}
@@ -1119,6 +1139,7 @@ class InkSurface{
     if(!this.raf)this.raf=requestAnimationFrame(()=>{this.raf=0;this.live();});
   }
   up(e,cancel){
+    if(e.pointerType==='touch'&&this.tp.has(e.pointerId)){this.tp.delete(e.pointerId);if(this.pan2){if(this.tp.size<2)this.pan2=null;return;}}
     if(this.panning&&e.pointerId===this.panning.id){this.fling(this.panning);this.panning=null;return;}
     if(e.pointerType==='pen')this.penDown=false;
     if(this.erasing&&e.pointerId===this.erasing.id){
@@ -1198,7 +1219,7 @@ class InkSurface{
 const paper=$('#paper'),stage=$('#stage'),versesEl=$('#verses'),hlSvg=$('#hlSvg'),inkSvg=$('#inkSvg');
 function anchorOf(y){const L=S.topList;let lo=0,hi=L.length-1,ans=0;while(lo<=hi){const m=(lo+hi)>>1;if(L[m][1]<=y){ans=m;lo=m+1;}else hi=m-1;}return L[ans][0];}
 function topOf(a){const t=S.tops[a];if(t!=null)return t;let best=0;for(const [v,y] of S.topList)if(v<=a)best=y;return best;}
-const reader=new InkSurface({box:paper,cap:$('#cap'),hl:hlSvg,ink:inkSvg,ecur:$('#ecur'),pannable:true,
+const reader=new InkSurface({twoFinger:true,box:paper,cap:$('#cap'),hl:hlSvg,ink:inkSvg,ecur:$('#ecur'),pannable:true,
   scale:()=>S.scale,anchorOf,topOf,enabled:()=>S.mode==='pen'&&S.inkReady,changed:()=>onReaderChange()});
 const padSurface=new InkSurface({box:$('#pad'),cap:$('#padCap'),hl:$('#padHl'),ink:$('#padInk'),ecur:$('#padEcur'),pannable:true,scrollBox:()=>$('#noteSheet'),hBox:()=>$('#padWrap'),noTouch:()=>padPinch,
   grow:y=>{if(y>PADH-Math.round(pageUnit()*.35))setPadH(y+Math.round(pageUnit()*.6));},
@@ -2314,7 +2335,7 @@ $('#bkFile').onchange=async e=>{
   };
   row.append(yes,no);box.append(row);
 };
-const APP_VERSION='2026-12-01.1031';
+const APP_VERSION='2026-12-01.1035';
 $('#updBtn').onclick=async()=>{
   const b=$('#updBtn');b.disabled=true;
   try{
