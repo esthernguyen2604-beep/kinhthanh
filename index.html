@@ -387,6 +387,7 @@ body.ui-on .bottombar{transform:none}
   #setNav #nbBtn .t,#setNav #pctLabel .t{display:inline}
   #setNav .status,#setNav #statusText{display:inline-flex}
 }
+#modeRead,#modePen{width:46px;padding:0;justify-content:center}
 /* mau giao dien: dai cuon ngang */
 .themes{display:flex!important;overflow-x:auto;gap:10px;padding:2px 2px 8px;scroll-snap-type:x proximity;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
 .themes .tht{flex:0 0 76px;scroll-snap-align:start}
@@ -2067,7 +2068,8 @@ document.addEventListener('touchmove',e=>{
   if(touchY==null||!NARROW()||window.scrollY>2||!e.touches[0])return;
   if(e.touches[0].clientY-touchY>36)setUI(true);
 },{passive:true});
-$('#modePen').innerHTML=IC.pen;$('#modePen').append(mk('span','t','Viết'));$('#modePen').setAttribute('aria-label','Viết bằng bút');
+$('#modePen').innerHTML=IC.pen;$('#modePen').setAttribute('aria-label','Viết bằng bút');$('#modePen').title='Viết bằng bút';
+$('#modeRead').innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>';$('#modeRead').setAttribute('aria-label','Chế độ đọc');$('#modeRead').title='Chế độ đọc';
 $('#nbBtn').innerHTML=IC.note;{const s=mk('span','t','Sổ suy ngẫm');$('#nbBtn').append(s);$('#nbBtn').setAttribute('aria-label','Sổ suy ngẫm');}
 const trSel=$('#trSel');
 [['vi','Tiếng Việt'],['en','English']].forEach(([lang,label])=>{const g=document.createElement('optgroup');g.label=label;TRS.filter(t=>t.lang===lang).forEach(t=>{const o=document.createElement('option');o.value=t.id;o.textContent=t.name;g.append(o);});trSel.append(g);});
@@ -2272,7 +2274,7 @@ $('#bkFile').onchange=async e=>{
   };
   row.append(yes,no);box.append(row);
 };
-const APP_VERSION='2026-12-01.1003';
+const APP_VERSION='2026-12-01.1005';
 $('#updBtn').onclick=async()=>{
   const b=$('#updBtn');b.disabled=true;
   try{
