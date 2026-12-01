@@ -260,7 +260,8 @@ body.pen-on .paper{-webkit-user-select:none;user-select:none}
 #noteText{position:absolute;left:var(--tl,28px);top:0;width:var(--tw,664px);box-sizing:border-box;border:0;background:transparent;resize:none;overflow:hidden;outline:none;padding:0;margin:0;color:var(--tc,var(--ink));font:var(--tfs,18px)/var(--tlh,36px) var(--tff,var(--f-text));white-space:pre-wrap;-webkit-user-select:text;user-select:text}
 body:not(.kbmode) #noteText{pointer-events:none}
 body.kbmode #padCap{pointer-events:none}
-.nbtext.mine{color:var(--ink);-webkit-line-clamp:5;white-space:pre-wrap}
+.nbtext.mine{color:var(--ink);-webkit-line-clamp:2;white-space:normal}
+.nbref .untitled{color:var(--muted);font-weight:500}
 .bottombar{display:none;position:fixed;left:0;right:0;bottom:0;z-index:30;align-items:center;justify-content:space-between;gap:8px;background:var(--panel);border-top:1px solid var(--line);box-shadow:var(--shadow);
   padding:8px max(16px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));transform:translateY(115%);transition:transform .2s ease}
 body.ui-on .bottombar{transform:none}
@@ -1931,14 +1932,14 @@ function renderNotebook(){
   shown.forEach(it=>{
     const {d,b}=it;const card=mk('button','nbcard');card.type='button';
     const nrf=d.kind==='vn'?noteRefs(d):[];
-    const label=d.kind==='vn'?(String(d.title||'').trim()||(nrf.length?refVs(nrf[0].b,nrf[0].c,nrf[0].vs)+(nrf.length>1?` (+${nrf.length-1})`:''):'Suy ngẫm tự do')):refCh(b,d.c);
-    const ref=mk('div','nbref');ref.append(mk('span','',label),mk('small','',fmtTime(d.updated)));card.append(ref);
+    const label=d.kind==='vn'?(String(d.title||'').trim()||'Chưa có tiêu đề'):refCh(b,d.c);
+    const ref=mk('div','nbref');ref.append(mk('span',d.kind==='vn'&&!String(d.title||'').trim()?'untitled':'',label),mk('small','',fmtTime(d.updated)));card.append(ref);
     if(d.kind==='vn'){
-      if(String(d.title||'').trim()&&nrf.length)card.append(mk('div','kind',nrf.map(r=>refVs(r.b,r.c,r.vs)).join(' · ')));
-      const t=nrf.length?nrf[0].vs.map(v=>verseText(nrf[0].b,nrf[0].c,v)).filter(Boolean).map(fmtVerse).join(' '):'';if(t){const p=mk('p','nbtext');p.innerHTML=t;card.append(p);}
-      if(typeof d.text==='string'&&d.text.trim()){const p=mk('p','nbtext mine');p.textContent=d.text.trim();card.append(p);}
-      const th=mk('div','thumb');th.dataset.key=it.k;card.append(th);
-      if(io)io.observe(th);else loadThumb(th);
+      if(nrf.length){const f=nrf[0];card.append(mk('div','kind',refVs(f.b,f.c,f.vs)+(nrf.length>1?` · +${nrf.length-1} đoạn`:'')));}
+      const own=typeof d.text==='string'?d.text.trim().replace(/\s+/g,' '):'';
+      if(own){const p=mk('p','nbtext mine');p.textContent=own.length>140?own.slice(0,140)+'…':own;card.append(p);}
+      else if(+d.n>0)card.append(mk('div','kind','✎ Có nét viết tay'));
+      else if(!nrf.length)card.append(mk('div','kind','Trang trống'));
     }else{
       const parts=[];for(const tr in (d.ink||{})){const n=+d.ink[tr];if(n>0&&TRMAP[tr])parts.push(`${n} nét trên bản ${TRMAP[tr].name}`);}
       card.append(mk('div','kind',parts.length?'Viết tay trên trang · '+parts.join(', '):'Trang được gắn thẻ'));
@@ -2274,7 +2275,7 @@ $('#bkFile').onchange=async e=>{
   };
   row.append(yes,no);box.append(row);
 };
-const APP_VERSION='2026-12-01.1005';
+const APP_VERSION='2026-12-01.1007';
 $('#updBtn').onclick=async()=>{
   const b=$('#updBtn');b.disabled=true;
   try{
