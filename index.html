@@ -2438,7 +2438,7 @@ $('#bkFile').onchange=async e=>{
   };
   row.append(yes,no);box.append(row);
 };
-const APP_VERSION='2026-12-01.2205';
+const APP_VERSION='2026-12-01.2216';
 $('#updBtn').onclick=async()=>{
   const b=$('#updBtn');b.disabled=true;
   try{
@@ -2977,8 +2977,8 @@ function aiErrText(e){
   const s=e&&e.status;
   if(s===400||s===403)return 'Khóa Gemini không đúng hoặc chưa được phép dùng. Kiểm tra lại khóa trong ⋯ > Hỏi đáp Kinh Thánh với Gemini. '+((e&&e.msg)||'');
   if(s===404)return 'Mô hình đã chọn không còn dùng được. Hãy chọn mô hình khác trong cài đặt. '+((e&&e.msg)||'');
-  if(s===429)return 'Đã hết hạn mức miễn phí tạm thời. Hãy đợi một lúc rồi hỏi lại.';
-  if(s>=500)return 'Máy chủ Gemini đang bận. Thử lại sau ít phút.';
+  if(s===429)return 'Đã hết hạn mức miễn phí tạm thời của các mô hình. Hãy đợi một lúc rồi hỏi lại.';
+  if(s>=500)return `Máy chủ Gemini đang quá tải (mã ${s}). App đã tự thử lại và thử mô hình khác nhưng chưa được. Hãy đợi vài phút rồi hỏi lại. ${(e&&e.msg)||''}`;
   return (e&&e.msg)||'Chưa kết nối được tới Gemini. Kiểm tra mạng rồi thử lại.';
 }
 function aiRender(scroll){
@@ -2993,7 +2993,7 @@ function aiRender(scroll){
     if(msg.r==='user'){host.append(mk('div','aimsg u',msg.t));return;}
     const m=mk('div','aimsg m'+(msg.r==='err'?' err':''));
     if(msg.r==='err')m.textContent=msg.t;
-    else{m.innerHTML=aiFmt(msg.t)+'<span class="note">Do AI soạn, có thể sai hoặc dẫn nguồn chưa chính xác. Hãy đối chiếu lại với Kinh Thánh và chú giải.</span>';}
+    else{m.innerHTML=aiFmt(msg.t)+(msg.model?`<span class="note">Mô hình ${esc(msg.model)} trả lời vì mô hình đã chọn đang quá tải.</span>`:'')+'<span class="note">Do AI soạn, có thể sai hoặc dẫn nguồn chưa chính xác. Hãy đối chiếu lại với Kinh Thánh và chú giải.</span>';}
     host.append(m);
   });
   if(aiBusy)host.append(mk('div','aimsg m','Đang trả lời…'));
@@ -3005,15 +3005,31 @@ async function aiSend(){
   aiMsgs.push({r:'user',t:q});$('#aiInput').value='';aiGrow();aiBusy=true;aiRender(true);
   const hist=aiMsgs.filter(m=>m.r!=='err');
   const contents=hist.map((m,i)=>({role:m.r==='user'?'user':'model',parts:[{text:(i===0?`NGỮ CẢNH ĐANG ĐỌC (${aiCtx.label}, bản ${aiCtx.tr}):\n${aiCtx.text}\n\nCÂU HỎI: `:'')+m.t}]}));
-  try{
-    const res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(aiModelId())}:generateContent?key=${encodeURIComponent(aiKey())}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({systemInstruction:{parts:[{text:AI_SYS}]},contents,generationConfig:{temperature:.2,maxOutputTokens:2048}})});
-    const j=await res.json().catch(()=>({}));
-    if(!res.ok)throw{status:res.status,msg:(j.error&&j.error.message)||''};
-    const cand=j.candidates&&j.candidates[0];
-    const txt=cand&&cand.content&&Array.isArray(cand.content.parts)?cand.content.parts.map(p=>p.text||'').join(''):'';
-    if(!txt){const why=(j.promptFeedback&&j.promptFeedback.blockReason)||(cand&&cand.finishReason)||'';throw{status:0,msg:'Gemini không trả lời được'+(why?` (${why})`:'')+'.'};}
-    aiMsgs.push({r:'model',t:txt});
-  }catch(e){aiMsgs.push({r:'err',t:aiErrText(e)});}
+  const body=JSON.stringify({systemInstruction:{parts:[{text:AI_SYS}]},contents,generationConfig:{temperature:.2,maxOutputTokens:2048}});
+  const chosen=aiModelId();let extra=LS.get('aimodels',[]);if(!Array.isArray(extra))extra=[];
+  const tryList=[chosen,...extra.filter(m=>m!==chosen)].slice(0,3);
+  let lastErr=null,done=false;
+  for(const model of tryList){
+    for(let attempt=0;attempt<2&&!done;attempt++){
+      try{
+        const res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(aiKey())}`,{method:'POST',headers:{'Content-Type':'application/json'},body});
+        const j=await res.json().catch(()=>({}));
+        if(!res.ok)throw{status:res.status,msg:(j.error&&j.error.message)||''};
+        const cand=j.candidates&&j.candidates[0];
+        const txt=cand&&cand.content&&Array.isArray(cand.content.parts)?cand.content.parts.map(p=>p.text||'').join(''):'';
+        if(!txt){const why=(j.promptFeedback&&j.promptFeedback.blockReason)||(cand&&cand.finishReason)||'';throw{status:0,final:true,msg:'Gemini không trả lời được'+(why?` (${why})`:'')+'.'};}
+        aiMsgs.push({r:'model',t:txt,model:model!==chosen?model:''});done=true;
+      }catch(e){
+        lastErr=e;const st=e&&e.status;
+        if(st===400||st===403||(e&&e.final))break;
+        if(st>=500||st===undefined){if(attempt===0){await new Promise(r=>setTimeout(r,1500));continue;}}
+        break;
+      }
+    }
+    if(done)break;
+    const st=lastErr&&lastErr.status;if(st===400||st===403||(lastErr&&lastErr.final))break;
+  }
+  if(!done)aiMsgs.push({r:'err',t:aiErrText(lastErr)});
   aiBusy=false;aiRender(true);
 }
 function openAi(useSel){
@@ -3033,6 +3049,7 @@ async function aiLoadModels(){
     const stable=list.filter(n=>!/(preview|exp|thinking|image|tts|live|audio|vision|lite|learnlm|robotics|computer|-\d{3}$)/.test(n));
     const ver=n=>{const m=/gemini-(\d+(?:\.\d+)?)/.exec(n);return m?parseFloat(m[1]):0;};
     const pick=stable.filter(n=>/flash/.test(n)).sort((a,b)=>ver(b)-ver(a)||a.length-b.length)[0]||stable[0]||list[0]||'gemini-2.5-flash';
+    {const ok=list.filter(n=>!/(image|tts|live|audio|vision|robotics|computer|learnlm|exp|thinking|-\d{3}$)/.test(n));const rank=n=>(/preview/.test(n)?100:0)+(/flash/.test(n)&&!/lite/.test(n)?0:/lite/.test(n)?10:20);const order=[...ok].sort((a,b)=>rank(a)-rank(b)||ver(b)-ver(a)||a.length-b.length);LS.set('aimodels',order);}
     sel.textContent='';(list.length?list:[pick]).forEach(n=>{const o=document.createElement('option');o.value=n;o.textContent=n;sel.append(o);});
     const cur=LS.get('aimodel','');sel.value=list.includes(cur)?cur:pick;LS.set('aimodel',sel.value);
     msg.textContent='Khóa hợp lệ. Đang dùng mô hình '+sel.value+'.';return true;
