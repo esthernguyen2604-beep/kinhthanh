@@ -139,9 +139,7 @@ body.view-med .v.hasnote{background:color-mix(in srgb,var(--gilt) 14%,transparen
 .selbar{position:fixed;left:0;right:0;margin-inline:auto;width:fit-content;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);z-index:25;display:flex;flex-wrap:wrap;align-items:center;gap:8px;
   max-width:calc(100% - 32px);background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:8px 8px 8px 14px}
 .selref{font:600 14px var(--f-ui);padding-right:4px}
-.selcolors{display:flex;align-items:center;gap:8px;flex:1 0 100%;order:2}
-.selbar>*:not(.selcolors):not(.selref){order:3}
-.selbar .selref{order:1}
+.selcolors{display:flex;align-items:center;gap:8px}
 .hdot{width:36px;height:36px;border-radius:50%;border:2px solid var(--paper);box-shadow:0 0 0 1px var(--line);padding:0;cursor:pointer;flex:none;display:grid;place-items:center;color:var(--ink);font:600 15px/1 var(--f-ui)}
 .hdot.clr{background:var(--paper);box-shadow:0 0 0 1px var(--line)}
 .v.hlc .vt{background:color-mix(in srgb,var(--hlc) calc(var(--hl-op,.42) * 130%),transparent);-webkit-box-decoration-break:clone;box-decoration-break:clone;border-radius:3px}
@@ -406,9 +404,18 @@ body.ui-on .bottombar{transform:none}
 .setdet[open]>summary::after{content:"▴"}
 .setdet[open]>summary{margin-bottom:10px}
 /* thanh chon cau gon hang tren man hinh vua va rong */
-@media (min-width:1180px){.selcolors{flex:0 1 auto;order:2}.selbar{flex-wrap:nowrap}}
-.selref{white-space:nowrap}
-@media (max-width:639px){.selbar{padding:6px 8px 6px 12px;gap:6px}.selbar .btn{min-height:38px}.hdot{width:32px;height:32px}}
+/* thanh chon cau: 3 hang gon, hang nut cuon ngang */
+.selbar{flex-direction:column;flex-wrap:nowrap;align-items:stretch;width:min(560px,calc(100% - 24px));padding:8px 12px 10px;gap:8px}
+.selrow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.selref{white-space:nowrap;padding:0}
+.selrow .btn{min-height:34px;width:34px}
+.selbar .selcolors{flex:none;order:0;overflow-x:auto;scrollbar-width:none}
+.selbar .selcolors::-webkit-scrollbar{display:none}
+.selbar .selcolors>*{flex:none}
+.selacts{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:2px}
+.selacts::-webkit-scrollbar{display:none}
+.selacts>*{flex:none;order:0}
+@media (max-width:639px){.selbar .btn{min-height:40px}.selrow .btn{min-height:32px;width:32px}.hdot{width:34px;height:34px}}
 /* thanh keo nho de cuon khi dang viet */
 #sbar{position:fixed;right:0;width:30px;z-index:34;pointer-events:none}
 #sbarThumb{position:absolute;right:4px;width:10px;min-height:56px;border-radius:8px;background:color-mix(in srgb,var(--ink) 42%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--paper) 70%,transparent);pointer-events:auto;touch-action:none;transition:width .12s,background .12s,right .12s}
@@ -452,6 +459,16 @@ body.ui-on .bottombar{transform:none}
 #aiInput{flex:1;min-width:0;max-height:140px;resize:none;border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);padding:10px 12px;font:16px/1.4 var(--f-ui)}
 @media (max-width:700px){#aiSheet{padding:0}#aiSheet .card{border-radius:0;min-height:100%;width:100%}}
 .tab.dragging{opacity:.9;box-shadow:var(--shadow);transform:translateY(-2px);z-index:2}
+/* muc luc sach */
+.bklist{display:flex;flex-direction:column}
+.bksec{margin:14px 4px 4px;font:600 12px var(--f-ui);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.bkrow{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:54px;padding:0 12px;border:0;border-radius:8px;background:transparent;color:var(--ink);text-align:left;cursor:pointer;font:600 20px var(--f-text)}
+.bkrow:hover{background:var(--chip)}
+.bkrow.cur{background:var(--chip)}
+.bkrow small{font:500 12px var(--f-ui);color:var(--muted);white-space:nowrap}
+.chgrid.five{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;padding:6px 6px 14px}
+.chgrid.five .chc{height:48px;border-radius:10px;background:var(--chip)}
+.chgrid.five .chc.read{background:var(--accent)}
 /* mau giao dien: dai cuon ngang */
 .themes{display:flex!important;overflow-x:auto;gap:10px;padding:2px 2px 8px;scroll-snap-type:x proximity;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
 .themes .tht{flex:0 0 76px;scroll-snap-align:start}
@@ -622,7 +639,7 @@ body.kbmode #penbar{display:none}
 
 <div class="sheet" id="booksSheet" hidden>
   <div class="card" role="dialog" aria-modal="true" aria-labelledby="booksTitle">
-    <div class="cardhead"><div><h2 id="booksTitle">Chọn sách và chương</h2><div class="sub">Ô màu xanh là chương đã đọc, chấm vàng là chương có ghi chú.</div></div><button type="button" class="btn iconbtn" data-close aria-label="Đóng">✕</button></div>
+    <div class="cardhead"><div style="display:flex;align-items:center;gap:8px;min-width:0"><button type="button" class="btn iconbtn ghost" data-close id="bkBack" aria-label="Đóng mục lục"></button><div><h2 id="booksTitle">Mục lục</h2><div class="sub">Chạm tên sách để chọn chương. Ô màu: chương đã đọc. Chấm vàng: có ghi chú.</div></div></div></div>
     <div id="booksBody"></div>
   </div>
 </div>
@@ -809,14 +826,15 @@ body.kbmode #penbar{display:none}
 </div>
 
 <div class="selbar" id="selBar" role="toolbar" aria-label="Câu đang chọn" hidden>
-  <span class="selref" id="selRef"></span>
+  <div class="selrow"><span class="selref" id="selRef"></span><button type="button" class="btn iconbtn" id="selClear" aria-label="Bỏ chọn">✕</button></div>
   <div class="selcolors" id="selColors" role="group" aria-label="Tô màu nhanh"></div>
-  <button type="button" class="btn primary" id="selNote">Tạo ghi chú</button>
-  <button type="button" class="btn" id="selCmp">So sánh</button>
-  <button type="button" class="btn" id="selKn">Kiến thức</button>
-  <button type="button" class="btn" id="selAi">Hỏi Gemini</button>
-  <button type="button" class="btn" id="selCopy">Sao chép</button>
-  <button type="button" class="btn iconbtn" id="selClear" aria-label="Bỏ chọn">✕</button>
+  <div class="selacts" id="selActs">
+    <button type="button" class="btn primary" id="selNote">Ghi chú</button>
+    <button type="button" class="btn" id="selCmp">So sánh</button>
+    <button type="button" class="btn" id="selKn">Kiến thức</button>
+    <button type="button" class="btn" id="selAi">Gemini</button>
+    <button type="button" class="btn" id="selCopy">Sao chép</button>
+  </div>
 </div>
 
 <div class="bottombar" id="bottomBar" role="toolbar" aria-label="Chuyển chương">
@@ -1651,35 +1669,29 @@ function renderProgress(){
 }
 
 /* ---------- book picker ---------- */
-let pickT='ot',pickB=null;
+let pickB=null,bkScroll=false;
 function notedChapters(){const set=new Set();for(const k in S.meta){const d=S.meta[k];const b=bookOf(d);if(b<0)continue;if(d.kind==='vn'||(d.kind==='pg'&&(inkSum(d)||(d.tags||[]).length)))set.add(b+':'+d.c);}return set;}
 function renderBooks(){
   const body=$('#booksBody');body.textContent='';const noted=notedChapters();
-  if(pickB==null){
-    const tabs=mk('div','tabs');
-    [['ot','Cựu Ước (39 sách)'],['nt','Tân Ước (27 sách)']].forEach(([k,l])=>{const b=mk('button','tog',l);b.type='button';b.setAttribute('aria-pressed',pickT===k?'true':'false');b.onclick=()=>{pickT=k;renderBooks();};tabs.append(b);});
-    body.append(tabs);
-    const g=mk('div','bkgrid');g.style.marginTop='12px';
-    const [a,z]=pickT==='ot'?[0,39]:[39,66];
-    for(let b=a;b<z;b++){
-      const n=VC[b].length;let rd=0;for(let c=1;c<=n;c++)if(S.read[chKey(b,c)])rd++;
-      const bt=mk('button','bk'+(b===S.b?' cur':''));bt.type='button';
-      bt.append(mk('b','',BOOKS[b][1]),mk('small','',`${n} chương${rd?` · đã đọc ${rd}`:''}`));
-      const mb=mk('div','minibar');const i=mk('i');i.style.width=(rd/n*100)+'%';mb.append(i);bt.append(mb);
-      bt.onclick=()=>{pickB=b;renderBooks();};g.append(bt);
+  const list=mk('div','bklist');let openRow=null;
+  for(let b=0;b<66;b++){
+    if(b===0||b===39)list.append(mk('div','bksec',b===0?'Cựu Ước':'Tân Ước'));
+    const n=VC[b].length;let rd=0;for(let c=1;c<=n;c++)if(S.read[chKey(b,c)])rd++;
+    const row=mk('button','bkrow'+(b===S.b?' cur':''));row.type='button';row.setAttribute('aria-expanded',pickB===b?'true':'false');
+    row.append(mk('span','',BOOKS[b][1]),mk('small','',rd?`${rd}/${n}`:`${n}`));
+    row.onclick=()=>{pickB=pickB===b?null:b;bkScroll=pickB!=null;renderBooks();};
+    list.append(row);
+    if(pickB===b){
+      openRow=row;const g=mk('div','chgrid five');
+      for(let c=1;c<=n;c++){
+        const cls='chc'+(S.read[chKey(b,c)]?' read':'')+(noted.has(b+':'+c)?' noted':'')+(b===S.b&&c===S.c?' cur':'');
+        const cb=mk('button',cls,String(c));cb.type='button';cb.setAttribute('aria-label',refCh(b,c));cb.onclick=()=>{closeSheets();go(b,c);};g.append(cb);
+      }
+      list.append(g);
     }
-    body.append(g);
-  }else{
-    const b=pickB;const head=mk('div','tabs');
-    const back=mk('button','btn','');back.type='button';back.innerHTML=IC.left;back.append(document.createTextNode('Tất cả sách'));back.onclick=()=>{pickB=null;renderBooks();};
-    head.append(back);const t=mk('h3','',BOOKS[b][1]);t.style.cssText='margin:0 0 0 8px;font:600 20px/40px var(--f-text)';head.append(t);body.append(head);
-    const g=mk('div','chgrid');g.style.marginTop='12px';
-    for(let c=1;c<=VC[b].length;c++){
-      const cls='chc'+(S.read[chKey(b,c)]?' read':'')+(noted.has(b+':'+c)?' noted':'')+(b===S.b&&c===S.c?' cur':'');
-      const cb=mk('button',cls,String(c));cb.type='button';cb.setAttribute('aria-label',refCh(b,c));cb.onclick=()=>{closeSheets();go(b,c);};g.append(cb);
-    }
-    body.append(g);
   }
+  body.append(list);
+  if(bkScroll&&openRow){const r=openRow;bkScroll=false;requestAnimationFrame(()=>{try{r.scrollIntoView({block:'start'});}catch(e){}});}
 }
 
 /* ---------- tags ---------- */
@@ -2240,7 +2252,8 @@ const trSel=$('#trSel');
 trSel.onchange=()=>{S.tr=trSel.value;renderChapter(true);};
 $('#prevBtn').onclick=$('#prev2').onclick=()=>{const p=prevOf(S.b,S.c);if(p)go(p[0],p[1]);};
 $('#nextBtn').onclick=$('#next2').onclick=()=>{const n=nextOf(S.b,S.c);if(n)go(n[0],n[1]);};
-$('#chapBtn').onclick=()=>{pickT=S.b<39?'ot':'nt';pickB=S.b;renderBooks();showSheet('booksSheet');};
+$('#chapBtn').onclick=()=>{pickB=S.b;bkScroll=true;renderBooks();showSheet('booksSheet');requestAnimationFrame(()=>{const el=document.querySelector('#booksBody .bkrow[aria-expanded="true"]');if(el)el.scrollIntoView({block:'start'});});};
+$('#bkBack').innerHTML=IC.left;
 const IC_BOOK='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 3.5h10.5a1.5 1.5 0 0 1 1.5 1.5v14a1.5 1.5 0 0 1-1.5 1.5H7zM7 3.5v17M4.5 7.5H7M4.5 12H7M4.5 16.5H7M11 8.5h5M11 12h5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path class="slash" d="M3.5 3.5l17 17" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>';
 const IC_MORE='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="8" cy="12" r="1.25" fill="currentColor"/><circle cx="12" cy="12" r="1.25" fill="currentColor"/><circle cx="16" cy="12" r="1.25" fill="currentColor"/></svg>';
 $('#viewBtn').innerHTML=IC_BOOK;$('#moreBtn').innerHTML=IC_MORE;
@@ -2440,7 +2453,7 @@ $('#bkFile').onchange=async e=>{
   };
   row.append(yes,no);box.append(row);
 };
-const APP_VERSION='2026-12-01.2237';
+const APP_VERSION='2026-12-01.2241';
 $('#updBtn').onclick=async()=>{
   const b=$('#updBtn');b.disabled=true;
   try{
