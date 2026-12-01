@@ -726,7 +726,8 @@ body.kbmode #penbar{display:none}
         <label for="aiModel" class="hint">Mô hình</label>
         <select id="aiModel" class="sel" style="width:100%;margin:4px 0 10px"></select>
         <div class="lhrow" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button type="button" id="aiSave">Lưu khóa</button><button type="button" id="aiOff">Xóa khóa</button></div>
-        <p class="hint" id="aiMsg" style="margin-top:8px"></p>
+        <button type="button" class="btn" id="aiTest" style="width:100%;margin-top:8px">Thử từng mô hình và tự chọn mô hình chạy được</button>
+        <p class="hint" id="aiMsg" style="margin-top:8px;white-space:pre-line"></p>
         <p class="hint" style="margin-top:6px"><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Mở trang tạo khóa Gemini (đăng nhập bằng Gmail)</a></p>
       </details>
       <details id="syncBox" class="setdet"><summary class="lbl">Đồng bộ qua GitHub</summary>
@@ -2439,7 +2440,7 @@ $('#bkFile').onchange=async e=>{
   };
   row.append(yes,no);box.append(row);
 };
-const APP_VERSION='2026-12-01.2234';
+const APP_VERSION='2026-12-01.2237';
 $('#updBtn').onclick=async()=>{
   const b=$('#updBtn');b.disabled=true;
   try{
@@ -3014,7 +3015,7 @@ async function aiSend(){
   const contents=hist.map((m,i)=>({role:m.r==='user'?'user':'model',parts:[{text:(i===0?`NGỮ CẢNH ĐANG ĐỌC (${aiCtx.label}, bản ${aiCtx.tr}):\n${aiCtx.text}\n\nCÂU HỎI: `:'')+m.t}]}));
   const mkBody=(model,think)=>{const g={temperature:.2,maxOutputTokens:4096};if(think&&/gemini-2\.5/.test(model)&&!/pro/.test(model))g.thinkingConfig={thinkingBudget:1024};return JSON.stringify({systemInstruction:{parts:[{text:AI_SYS}]},contents,generationConfig:g});};
   const chosen=aiModelId();let extra=LS.get('aimodels',[]);if(!Array.isArray(extra)||!extra.length)extra=['gemini-2.5-flash','gemini-2.0-flash','gemini-2.5-flash-lite','gemini-flash-latest'];
-  const tryList=[chosen,...extra.filter(m=>m!==chosen)].slice(0,4);
+  const tryList=[chosen,...extra.filter(m=>m!==chosen)].slice(0,5);
   const tried=[];let lastErr=null,done=false,stopped=false;
   for(const model of tryList){
     let think=true;
@@ -3090,6 +3091,33 @@ async function aiLoadModels(){
     msg.textContent='Khóa hợp lệ. Đang dùng mô hình '+sel.value+'.';return true;
   }catch(e){msg.textContent=aiErrText(e);return false;}
 }
+async function aiTestModels(){
+  const msg=$('#aiMsg'),btn=$('#aiTest');const key=aiKey();
+  if(!key){msg.textContent='Hãy dán và lưu khóa Gemini trước.';return;}
+  btn.disabled=true;msg.textContent='Đang lấy danh sách mô hình…';
+  let list=LS.get('aimodels',[]);if(!Array.isArray(list)||!list.length){await aiLoadModels();list=LS.get('aimodels',[]);}
+  if(!Array.isArray(list)||!list.length)list=['gemini-2.5-flash','gemini-2.0-flash','gemini-2.5-flash-lite','gemini-flash-latest'];
+  list=list.slice(0,8);const lines=[],good=[];
+  const show=()=>{msg.textContent='Đang thử từng mô hình (mỗi mô hình tối đa 12 giây)…\n'+lines.join('\n');};
+  for(const model of list){
+    const t0=Date.now();const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),12000);
+    try{
+      const res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{role:'user',parts:[{text:'Trả lời đúng một chữ: OK'}]}],generationConfig:{maxOutputTokens:16}}),signal:ctl.signal});
+      const j=await res.json().catch(()=>({}));const sec=((Date.now()-t0)/1000).toFixed(1);
+      if(res.ok){lines.push(`✓ ${model}: chạy được (${sec} giây)`);good.push({model,ms:Date.now()-t0});}
+      else lines.push(`✗ ${model}: lỗi ${res.status}${j.error&&j.error.message?' - '+String(j.error.message).slice(0,70):''}`);
+    }catch(e){lines.push(`✗ ${model}: ${e&&e.name==='AbortError'?'quá 12 giây không trả lời':'không kết nối được'}`);}
+    clearTimeout(to);show();
+  }
+  if(good.length){
+    good.sort((a,b)=>a.ms-b.ms);const best=good[0].model;
+    const rest=list.filter(m=>!good.some(g=>g.model===m));LS.set('aimodels',[...good.map(g=>g.model),...rest]);LS.set('aimodel',best);LS.set('aimv',2);
+    const sel=$('#aiModel');if(![...sel.options].some(o=>o.value===best)){const o=document.createElement('option');o.value=best;o.textContent=best;sel.append(o);}sel.value=best;
+    msg.textContent=lines.join('\n')+`\n\nĐã tự chọn mô hình nhanh nhất chạy được: ${best}.`;
+  }else msg.textContent=lines.join('\n')+'\n\nChưa có mô hình nào chạy được lúc này. Hãy thử lại sau ít phút, hoặc gửi ảnh màn hình này cho người hỗ trợ.';
+  btn.disabled=false;
+}
+$('#aiTest').onclick=aiTestModels;
 $('#aiSave').onclick=async()=>{
   const v=$('#aiKey').value.trim();
   if(v){LS.set('aikey',v);$('#aiKey').value='';}
