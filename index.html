@@ -268,6 +268,18 @@ body.ui-on .bottombar{transform:none}
 @media (prefers-reduced-motion:reduce){.chrome,.bottombar{transition:none}}
 #pagebar{display:none!important}
 .bottombar{display:none!important}
+.selbar{bottom:0!important;width:100%!important;max-width:none!important;margin:0!important;border-radius:16px 16px 0 0;border-bottom:0;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px))!important;box-sizing:border-box;gap:6px}
+body.ui-on .selbar{bottom:0!important}
+.selmain{display:flex;align-items:center;gap:8px;min-width:0}
+.selmain .selacts{flex:1 1 auto;min-width:0}
+.selbar.more .selmain{flex-wrap:wrap}
+.selbar.more .selcolors{flex:1 1 100%;flex-wrap:wrap;overflow:visible}
+.selbar.more .selacts{flex:1 1 100%}
+.hmore{background:var(--paper);gap:0;display:flex;align-items:center;justify-content:center}
+.hmore i{display:block;width:12px;height:12px;border-radius:50%;margin-left:-5px;border:1px solid var(--paper)}
+.hmore i:first-child{margin-left:0}
+.selbar .selcolors{padding:2px}
+@media (min-width:700px){.selbar{width:min(620px,100%)!important;margin-inline:auto!important;border-bottom:1px solid var(--line)}}
 body.ui-on:not(.pen-on):not(.astab){padding-bottom:0!important}
 #tRead{flex:1 1 0;min-width:84px;max-width:220px;min-height:40px;padding:2px 8px;font-size:12.5px;line-height:1.15;white-space:normal;text-align:center;display:inline-flex;align-items:center;justify-content:center;gap:5px}
 #tRead svg{flex:none;width:16px;height:16px}
@@ -931,6 +943,7 @@ body.kbmode #penbar{display:none}
 
 <div class="selbar" id="selBar" role="toolbar" aria-label="Câu đang chọn" hidden>
   <div class="selrow"><span class="selref" id="selRef"></span><button type="button" class="btn iconbtn" id="selClear" aria-label="Bỏ chọn">✕</button></div>
+  <div class="selmain">
   <div class="selcolors" id="selColors" role="group" aria-label="Tô màu nhanh"></div>
   <div class="selacts" id="selActs">
     <button type="button" class="btn primary" id="selNote">Ghi chú</button>
@@ -938,6 +951,7 @@ body.kbmode #penbar{display:none}
     <button type="button" class="btn" id="selKn">Kiến thức</button>
     <button type="button" class="btn" id="selAi">Gemini</button>
     <button type="button" class="btn" id="selCopy">Sao chép</button>
+  </div>
   </div>
 </div>
 
@@ -1706,9 +1720,14 @@ function renderSel(){
   const bar=$('#selBar');if(!S.sel.size||S.mode!=='read'){bar.hidden=true;return;}
   const vs=[...S.sel].sort((a,b)=>a-b);$('#selRef').textContent=`${refVs(S.b,S.c,vs)} · ${vs.length} câu`;bar.hidden=false;
   const cols=$('#selColors');cols.textContent='';
-  HL_QUICK.forEach(([hex,name])=>{const b=mk('button','hdot');b.type='button';b.style.background=hex;b.setAttribute('aria-label','Tô màu '+name);b.title=name;b.onclick=()=>applyHl(hex);cols.append(b);});
-  if(vs.some(v=>hlOf(S.b,S.c,v))){const x=mk('button','hdot clr','✕');x.type='button';x.setAttribute('aria-label','Bỏ tô màu');x.title='Bỏ tô màu';x.onclick=()=>applyHl(null);cols.append(x);}
+  bar.classList.toggle('more',selMore);
+  (selMore?HL_QUICK:HL_QUICK.slice(0,3)).forEach(([hex,name])=>{const b=mk('button','hdot');b.type='button';b.style.background=hex;b.setAttribute('aria-label','Tô màu '+name);b.title=name;b.onclick=()=>applyHl(hex);cols.append(b);});
+  if(selMore&&vs.some(v=>hlOf(S.b,S.c,v))){const x=mk('button','hdot clr','✕');x.type='button';x.setAttribute('aria-label','Bỏ tô màu');x.title='Bỏ tô màu';x.onclick=()=>applyHl(null);cols.append(x);}
+  const mb=mk('button','hdot hmore');mb.type='button';mb.setAttribute('aria-label',selMore?'Thu gọn màu':'Thêm màu');mb.title=selMore?'Thu gọn':'Thêm màu';
+  mb.innerHTML=selMore?'▴':'<i style="background:#ffb86b"></i><i style="background:#f6a6c8"></i><i style="background:#c8b6ff"></i>';
+  mb.onclick=()=>{selMore=!selMore;renderSel();};cols.append(mb);
 }
+let selMore=false;
 function toggleSel(v){if(S.sel.has(v))S.sel.delete(v);else S.sel.add(v);renderSel();}
 function clearSel(){S.sel.clear();renderSel();}
 function renderPagebar(){
@@ -2648,7 +2667,7 @@ $('#bkFile').onchange=async e=>{
   };
   row.append(yes,no);box.append(row);
 };
-const APP_VERSION='2026-12-02.1036';
+const APP_VERSION='2026-12-02.1041';
 $('#updBtn').onclick=async()=>{
   const b=$('#updBtn');b.disabled=true;
   try{
