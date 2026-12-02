@@ -1192,7 +1192,7 @@ class InkSurface{
   constructor(o){
     Object.assign(this,o);
     this.strokes=[];this.els=new Map();this.geo=new Map();this.undo=[];this.redo=[];
-    this.drawing=null;this.erasing=null;this.panning=null;this.penDown=false;this.raf=0;this.tp=new Map();this.pan2=null;
+    this.drawing=null;this.erasing=null;this.panning=null;this.penDown=false;this.raf=0;this.tp=new Map();this.pan2=null;this.lastPen=0;
     const cap=this.cap;
     cap.addEventListener('pointerdown',e=>this.down(e));
     cap.addEventListener('pointermove',e=>this.move(e));
@@ -1204,7 +1204,9 @@ class InkSurface{
   pt(e){const r=this.box.getBoundingClientRect();const s=this.scale();const p=e.pointerType==='pen'?(e.pressure||.5):.5;return[Math.round((e.clientX-r.left)/s*10)/10,Math.round((e.clientY-r.top)/s*10)/10,clamp(p,.05,1)];}
   down(e){
     if(this.flingRaf){cancelAnimationFrame(this.flingRaf);this.flingRaf=0;}
+    if(e.pointerType==='pen'){this.lastPen=Date.now();this.panning=null;this.pan2=null;this.tp.clear();}
     if(!this.enabled())return;
+    if(e.pointerType==='touch'&&!PEN.finger&&Date.now()-this.lastPen<1500)return;
     if(e.pointerType==='touch'){
       this.tp.set(e.pointerId,[e.clientX,e.clientY]);
       if(this.twoFinger&&this.tp.size===2){
@@ -1236,6 +1238,8 @@ class InkSurface{
     this.live();
   }
   move(e){
+    if(e.pointerType==='pen')this.lastPen=Date.now();
+    if(this.panning&&e.pointerType==='touch'&&Date.now()-this.lastPen<500){this.panning=null;this.pan2=null;return;}
     if(e.pointerType==='touch'&&this.tp.has(e.pointerId)){this.tp.set(e.pointerId,[e.clientX,e.clientY]);if(this.pan2){const pts=[...this.tp.values()];if(pts.length>=2){window.scrollTo(window.scrollX,this.pan2.sy-((pts[0][1]+pts[1][1])/2-this.pan2.y0));}e.preventDefault();return;}}
     if(this.panning&&e.pointerId===this.panning.id){
       const P=this.panning;{const now=performance.now(),dtm=now-P.t;if(dtm>0){P.vy=.75*P.vy+.25*((P.ly-e.clientY)/dtm);}P.ly=e.clientY;P.t=now;}
@@ -1255,6 +1259,7 @@ class InkSurface{
     if(!this.raf)this.raf=requestAnimationFrame(()=>{this.raf=0;this.live();});
   }
   up(e,cancel){
+    if(e.pointerType==='pen')this.lastPen=Date.now();
     if(e.pointerType==='touch'&&this.tp.has(e.pointerId)){this.tp.delete(e.pointerId);if(this.pan2){if(this.tp.size<2)this.pan2=null;return;}}
     if(this.panning&&e.pointerId===this.panning.id){this.fling(this.panning);this.panning=null;return;}
     if(e.pointerType==='pen')this.penDown=false;
@@ -2455,7 +2460,7 @@ $('#bkFile').onchange=async e=>{
   };
   row.append(yes,no);box.append(row);
 };
-const APP_VERSION='2026-12-01.2243';
+const APP_VERSION='2026-12-02.0954';
 $('#updBtn').onclick=async()=>{
   const b=$('#updBtn');b.disabled=true;
   try{
