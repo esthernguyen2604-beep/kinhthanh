@@ -808,7 +808,7 @@ body.kbmode #penbar{display:none}
         <div class="navgrid">
           <button type="button" class="btn" id="nbBtn"></button>
           <button type="button" class="btn" id="hlBtn"></button>
-          <button type="button" class="btn" id="aiBtn">Hỏi đáp Kinh Thánh</button>
+          <button type="button" class="btn" id="aiBtn">Hỏi đáp</button>
           <button type="button" class="btn" id="pctBtn"><span class="ring" id="pctRing"></span><span class="tnum" id="pctLabel">0%</span></button>
         </div>
         <span class="status" id="status" role="status" style="margin-top:8px"><i></i><span id="statusText">Đang kết nối…</span></span>
@@ -2420,7 +2420,7 @@ document.addEventListener('touchmove',e=>{
 },{passive:true});
 $('#modePen').innerHTML=IC.pen;$('#modePen').setAttribute('aria-label','Viết bằng bút');$('#modePen').title='Viết bằng bút';
 $('#modeRead').innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>';$('#modeRead').setAttribute('aria-label','Chế độ đọc');$('#modeRead').title='Chế độ đọc';
-$('#nbBtn').innerHTML=IC.note;{const s=mk('span','t','Sổ suy ngẫm');$('#nbBtn').append(s);$('#nbBtn').setAttribute('aria-label','Sổ suy ngẫm');}
+$('#nbBtn').innerHTML=IC.note;{const s=mk('span','t','Suy ngẫm');$('#nbBtn').append(s);$('#nbBtn').setAttribute('aria-label','Sổ suy ngẫm');}
 const trSel=$('#trSel');
 [['vi','Tiếng Việt'],['en','English']].forEach(([lang,label])=>{const g=document.createElement('optgroup');g.label=label;TRS.filter(t=>t.lang===lang).forEach(t=>{const o=document.createElement('option');o.value=t.id;o.textContent=t.name;g.append(o);});trSel.append(g);});
 trSel.onchange=()=>{S.tr=trSel.value;renderChapter(true);};
@@ -2636,7 +2636,7 @@ $('#bkFile').onchange=async e=>{
   };
   row.append(yes,no);box.append(row);
 };
-const APP_VERSION='2026-12-02.1018';
+const APP_VERSION='2026-12-02.1022';
 $('#updBtn').onclick=async()=>{
   const b=$('#updBtn');b.disabled=true;
   try{
@@ -2670,7 +2670,7 @@ $('#modeRead').onclick=()=>setMode('read');
 $('#modePen').onclick=()=>setMode('pen');
 $('#penDone').onclick=()=>setMode('read');
 $('#nbBtn').onclick=()=>{$('#setSheet').hidden=true;afterSheet();nbEditing=false;nbConfirm=null;nbTag='all';openTab('nb');};
-$('#hlBtn').innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 20h16M6 15l7-9 4 3-6 9z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg><span class="t">Câu đã tô màu</span>';
+$('#hlBtn').innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 20h16M6 15l7-9 4 3-6 9z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg><span class="t">Tô màu</span>';
 $('#hlBtn').onclick=()=>{$('#setSheet').hidden=true;afterSheet();nbEditing=false;nbConfirm=null;nbTag='hl';openTab('nb');};
 $('#pctBtn').onclick=()=>{$('#setSheet').hidden=true;afterSheet();renderProgress();showSheet('progSheet');};
 $('#readBtn').onclick=()=>toggleRead(S.b,S.c);
