@@ -267,6 +267,12 @@ body.ui-on .bottombar{transform:none}
 .bottombar #bRead{flex:1 1 auto}
 @media (prefers-reduced-motion:reduce){.chrome,.bottombar{transition:none}}
 #pagebar{display:none!important}
+.bottombar{display:none!important}
+body.ui-on:not(.pen-on):not(.astab){padding-bottom:0!important}
+#tRead{flex:1 1 0;min-width:84px;max-width:220px;min-height:40px;padding:2px 8px;font-size:12.5px;line-height:1.15;white-space:normal;text-align:center;display:inline-flex;align-items:center;justify-content:center;gap:5px}
+#tRead svg{flex:none;width:16px;height:16px}
+@media (min-width:700px){#tRead{flex:0 0 auto;white-space:nowrap;font-size:13.5px}}
+body.nbtab #tRead,body.notetab #tRead{display:none}
 /* so sánh bản dịch */
 .cmplist{display:flex;flex-direction:column;gap:18px}
 .cmphead{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:8px}
@@ -656,6 +662,7 @@ body.kbmode #penbar{display:none}
     <button type="button" class="btn iconbtn" id="searchBtn" aria-label="Tìm trong Kinh Thánh" title="Tìm kiếm"></button>
     <span class="spacer"></span>
     <button type="button" class="btn iconbtn" id="moreBtn" aria-label="Menu: chữ, trang, sổ ghi chú, tiến độ" title="Menu"></button>
+    <button type="button" class="btn primary" id="tRead"></button>
   </div>
   <div class="tabbar" id="tabbar" role="tablist" aria-label="Các tab"></div>
   <div class="penslot" id="penSlot" hidden>
@@ -1734,6 +1741,7 @@ function renderChEnd(){
   const d=S.read[chKey(S.b,S.c)];const b=$('#readBtn');
   b.setAttribute('aria-pressed',d?'true':'false');b.className=d?'btn':'btn primary';
   b.innerHTML=d?IC.check:'';b.append(document.createTextNode(d?'Đã đọc':'Đánh dấu đã đọc'),mk('span','cn',d?` ${refCh(S.b,S.c)} (${fmtDate(d)}) · bỏ đánh dấu`:` ${refCh(S.b,S.c)}`));
+  const tr=$('#tRead');tr.setAttribute('aria-pressed',d?'true':'false');tr.className=d?'btn':'btn primary';tr.innerHTML=d?IC.check:'';tr.append(document.createTextNode(d?'Đã đọc':'Đánh dấu đã đọc'));tr.title=d?'Bỏ đánh dấu đã đọc':'Đánh dấu chương này đã đọc';
   const br=$('#bRead');br.setAttribute('aria-pressed',d?'true':'false');br.className=d?'btn':'btn primary';br.innerHTML=d?IC.check:'';br.append(document.createTextNode(d?'Đã đọc · bỏ đánh dấu':'Đánh dấu đã đọc'));
 }
 function go(b,c,keepScroll){if(!BOOKS[b]||c<1||c>VC[b].length)return;S.b=b;S.c=c;renderChapter(keepScroll);}
@@ -2382,7 +2390,7 @@ function refreshMeta(){
 function refreshProgress(){updatePct();renderChEnd();renderPagebar();if(!$('#progSheet').hidden)renderProgress();if(!$('#booksSheet').hidden)renderBooks();}
 
 $('#prevBtn').innerHTML=IC.left;$('#nextBtn').innerHTML=IC.right;$('#bPrev').innerHTML=IC.left;$('#bNext').innerHTML=IC.right;
-$('#bPrev').onclick=()=>$('#prevBtn').click();$('#bNext').onclick=()=>$('#nextBtn').click();$('#bRead').onclick=()=>toggleRead(S.b,S.c);
+$('#bPrev').onclick=()=>$('#prevBtn').click();$('#bNext').onclick=()=>$('#nextBtn').click();$('#bRead').onclick=$('#tRead').onclick=()=>toggleRead(S.b,S.c);
 
 /* đọc toàn màn hình trên điện thoại */
 const NARROW=()=>window.innerWidth<700;
@@ -2640,7 +2648,7 @@ $('#bkFile').onchange=async e=>{
   };
   row.append(yes,no);box.append(row);
 };
-const APP_VERSION='2026-12-02.1027';
+const APP_VERSION='2026-12-02.1036';
 $('#updBtn').onclick=async()=>{
   const b=$('#updBtn');b.disabled=true;
   try{
