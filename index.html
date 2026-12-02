@@ -500,6 +500,17 @@ body.ui-on .bottombar{transform:none}
 .nbfab{position:fixed;right:max(20px,env(safe-area-inset-right,0px));bottom:calc(20px + env(safe-area-inset-bottom,0px));width:60px;height:60px;border-radius:50%;border:0;background:var(--accent);color:var(--on-accent);box-shadow:var(--shadow);font:300 36px/1 var(--f-ui);cursor:pointer;z-index:8;display:grid;place-items:center;padding:0 0 4px}
 body.nbtab #nbSheet #nbAdd{display:none}
 body.nbtab #nbSheet{padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))}
+/* che do chon nhieu */
+.nbchk{display:none;position:absolute;left:8px;top:8px;width:24px;height:24px;border-radius:50%;border:2px solid var(--muted);background:var(--paper);place-items:center;font:700 14px var(--f-ui);color:transparent;z-index:2}
+.foldtile .nbchk{left:auto;right:8px}
+.nbsel .nbchk{display:grid}
+.sel .nbchk{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.nbc.sel .nbprev{outline:3px solid var(--accent);outline-offset:-1px}
+.foldtile.sel{outline:3px solid var(--accent)}
+#nbSelBar{position:fixed;left:0;right:0;bottom:0;z-index:9;display:flex;align-items:center;gap:8px;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));background:var(--panel);border-top:1px solid var(--line);box-shadow:var(--shadow)}
+#nbSelN{flex:1;font:600 15px var(--f-ui);white-space:nowrap}
+#nbSelBar .btn{min-height:44px}
+.nbc,.foldtile{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 /* mau giao dien: dai cuon ngang */
 .themes{display:flex!important;overflow-x:auto;gap:10px;padding:2px 2px 8px;scroll-snap-type:x proximity;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
 .themes .tht{flex:0 0 76px;scroll-snap-align:start}
@@ -825,6 +836,13 @@ body.kbmode #penbar{display:none}
     <div class="nbtools" id="nbTools"></div>
     <div id="nbEdit" hidden></div>
     <div id="nbList"></div>
+    <div id="nbSelBar" hidden role="toolbar" aria-label="Thao tác với mục đã chọn">
+      <span id="nbSelN"></span>
+      <button type="button" class="btn ghost" id="nbSelAll">Tất cả</button>
+      <button type="button" class="btn" id="nbSelMove">Di chuyển</button>
+      <button type="button" class="btn danger" id="nbSelDel">Xóa</button>
+      <button type="button" class="btn iconbtn ghost" id="nbSelX" aria-label="Thoát chế độ chọn">✕</button>
+    </div>
     <button type="button" class="nbfab" id="nbFab" aria-label="Tạo suy ngẫm mới" title="Suy ngẫm mới">+</button>
   </div>
 </div>
@@ -2116,7 +2134,7 @@ function nbItems(){
   return out;
 }
 function renderNotebook(){
-  const items=nbItems();
+  const items=nbItems();queueMicrotask(nbSelRefresh);
   $('#nbSub').textContent=`${S.folders.length} thư mục, ${items.length} ghi chú`;
   const tools=$('#nbTools');tools.textContent='';
   const count=id=>items.filter(it=>(it.d.tags||[]).includes(id)).length;
@@ -2152,7 +2170,7 @@ function renderNotebook(){
     fh.append(bk,mk('b','',inFolder.name),mk('span','sub',`${countFolder(inFolder.id)} ghi chú`));list.append(fh);
   }else if(nbTag==='all'){
     const fr=mk('div','foldrow');
-    S.folders.forEach(f=>{const t=mk('button','foldtile');t.type='button';t.append(mk('span','fcount',String(countFolder(f.id))),mk('span','fname',f.name));t.onclick=()=>{nbTag='f:'+f.id;renderNotebook();};fr.append(t);});
+    S.folders.forEach(f=>{const t=mk('button','foldtile');t.type='button';t.append(mk('span','fcount',String(countFolder(f.id))),mk('span','fname',f.name));t.dataset.sk='f:'+f.id;t.append(mk('span','nbchk','✓'));nbPress(t,'f:'+f.id,()=>{nbTag='f:'+f.id;renderNotebook();});fr.append(t);});
     const nf=mk('button','foldtile foldnew');nf.type='button';nf.append(mk('span','fplus','+'),mk('span','fname','Thư mục mới'));nf.onclick=()=>openFolderPicker(null,true);fr.append(nf);
     list.append(fr);
   }
@@ -2185,9 +2203,7 @@ function nbCard(it){
     if(own)pv.append(mk('p','',own.length>200?own.slice(0,200)+'…':own));
     else if(+d.n>0)pv.append(mk('span','kind','✎ Viết tay'));
     else pv.append(mk('span','kind','Trang trống'));
-    const fb=mk('span','nbfold','📁');fb.setAttribute('role','button');fb.tabIndex=0;fb.title='Chuyển vào thư mục';fb.setAttribute('aria-label','Chuyển ghi chú vào thư mục');
-    fb.onclick=e=>{e.stopPropagation();openFolderPicker(it.k);};fb.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();openFolderPicker(it.k);}};
-    pv.append(fb);
+    pv.append(mk('span','nbchk','✓'));card.dataset.sk=it.k;
   }else{
     const parts=[];for(const tr in (d.ink||{})){const n=+d.ink[tr];if(n>0&&TRMAP[tr])parts.push(`${n} nét trên bản ${TRMAP[tr].name}`);}
     pv.append(mk('span','kind',parts.length?'✎ Viết tay trên trang · '+parts.join(', '):'Trang được gắn thẻ'));
@@ -2198,8 +2214,8 @@ function nbCard(it){
     const fo=d.fid?folderById(d.fid):null;if(fo&&!nbTag.startsWith('f:'))card.append(mk('div','kind','📁 '+fo.name));
   }
   const tg=(d.tags||[]).map(tagById).filter(Boolean);if(tg.length){const r=mk('div','tagrow');r.style.justifyContent='center';tg.forEach(t=>r.append(smallTag(t)));card.append(r);}
-  card.onclick=()=>{
-    if(isNote){openNoteKey(it.k);return;}
+  if(isNote)nbPress(card,it.k,()=>openNoteKey(it.k));
+  else card.onclick=()=>{
     closeSheets();
     if(d.kind==='pg'&&!(d.ink&&+d.ink[S.tr])){const tr=Object.keys(d.ink||{}).find(x=>+d.ink[x]>0&&TRMAP[x]);if(tr)S.tr=tr;}
     go(b,d.c);
@@ -2535,7 +2551,7 @@ $('#bkFile').onchange=async e=>{
   };
   row.append(yes,no);box.append(row);
 };
-const APP_VERSION='2026-12-02.1003';
+const APP_VERSION='2026-12-02.1010';
 $('#updBtn').onclick=async()=>{
   const b=$('#updBtn');b.disabled=true;
   try{
@@ -2798,7 +2814,7 @@ async function activateTab(id){
   if(!isBibleTab(t)){
     flushInk();closeFn();closeNp();closeExt();if(S.mode==='pen')setMode('read');clearSel();
     ACT=id;document.body.classList.add('astab',t.k==='nb'?'nbtab':'notetab');
-    if(t.k==='nb'){renderNotebook();showSheet('nbSheet');}else loadNote(t);
+    if(t.k==='nb'){nbSelReset();renderNotebook();showSheet('nbSheet');}else loadNote(t);
     if(NARROW())setUI(true);
     syncZoomLock();tabsSave();renderTabs();return;
   }
@@ -3253,7 +3269,7 @@ $('#aiInput').addEventListener('input',aiGrow);
 $('#aiInput').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&matchMedia('(pointer:fine)').matches){e.preventDefault();aiSend();}});
 
 /* ---------- thu muc ghi chu ---------- */
-let fsKey=null,fsManage=false,fsDelId=null;
+let fsKey=null,fsKeys=[],fsManage=false,fsDelId=null;
 const folderById=id=>S.folders.find(f=>f.id===id);
 const countFolder=id=>Object.values(S.meta).filter(d=>d&&d.kind==='vn'&&d.fid===id).length;
 function saveFolders(){Store.save('folders',{kind:'folders',list:S.folders,updated:Date.now()});}
@@ -3267,7 +3283,8 @@ function setNoteFolder(key,fid){
   if(fid)nd.fid=fid;else delete nd.fid;S.meta[key]=nd;Store.save(key,nd);refreshMeta();
 }
 function pickFolder(fid){
-  if(note&&fsKey&&note.key===fsKey){note.fid=fid;noteTouch();saveNote();npMenuInfo();}
+  if(fsKeys.length>1){const n=fsKeys.length;fsKeys.forEach(k=>{const d=S.meta[k];if(!d)return;const nd=Object.assign({},d,{updated:Date.now()});if(fid)nd.fid=fid;else delete nd.fid;S.meta[k]=nd;Store.save(k,nd);});refreshMeta();nbSelReset();toast(`Đã chuyển ${n} ghi chú.`);}
+  else if(note&&fsKey&&note.key===fsKey){note.fid=fid;noteTouch();saveNote();npMenuInfo();}
   else if(fsKey)setNoteFolder(fsKey,fid);
   $('#foldSheet').hidden=true;afterSheet();
 }
@@ -3275,8 +3292,9 @@ function renderFolderSheet(){
   const list=$('#foldList');list.textContent='';list.className=fsManage?'tagedit':'';
   $('#foldTitle').textContent=fsManage?'Quản lý thư mục':'Chuyển vào thư mục';
   $('#foldSub').textContent=fsManage?'Đổi tên hoặc xóa. Xóa thư mục thì ghi chú vẫn còn, chỉ không thuộc thư mục nào.':'Chọn thư mục cho ghi chú này, hoặc tạo thư mục mới.';
-  $('#foldMode').textContent=fsManage?(fsKey?'Quay lại chọn thư mục':'Xong'):'Quản lý thư mục';
+  $('#foldMode').textContent=fsManage?(fsKeys.length?'Quay lại chọn thư mục':'Xong'):'Quản lý thư mục';
   const cur=fsKey?((note&&note.key===fsKey)?note.fid:(S.meta[fsKey]||{}).fid):'';
+  if(fsKeys.length>1)$('#foldTitle').textContent=`Di chuyển ${fsKeys.length} ghi chú vào…`;
   if(!fsManage){
     const none=mk('button','bkrow fdrow'+(!cur?' cur':''));none.type='button';none.append(mk('span','','Không thuộc thư mục nào'));none.onclick=()=>pickFolder('');list.append(none);
     S.folders.forEach(f=>{const b=mk('button','bkrow fdrow'+(cur===f.id?' cur':''));b.type='button';b.append(mk('span','','📁 '+f.name),mk('small','',String(countFolder(f.id))));b.onclick=()=>pickFolder(f.id);list.append(b);});
@@ -3299,17 +3317,65 @@ function deleteFolder(id){
   refreshMeta();
 }
 function openFolderPicker(key,focusNew){
+  const keys=Array.isArray(key)?key:(key?[key]:[]);
   if(!Store.ready||!Store.isLoaded('meta')){toast('Đang tải ghi chú, bạn thử lại sau giây lát.');return;}
-  fsKey=key||null;fsManage=!key;fsDelId=null;renderFolderSheet();showSheet('foldSheet');
+  fsKeys=keys;fsKey=keys.length===1?keys[0]:null;fsManage=!keys.length;fsDelId=null;renderFolderSheet();showSheet('foldSheet');
   if(focusNew)setTimeout(()=>{const i=$('#foldNew');if(i)i.focus();},80);
 }
 $('#foldForm').onsubmit=e=>{
   e.preventDefault();const inp=$('#foldNew');const f=createFolder(inp.value);if(!f)return;inp.value='';
-  if(!fsManage&&fsKey){pickFolder(f.id);return;}
+  if(!fsManage&&fsKeys.length){pickFolder(f.id);return;}
   renderFolderSheet();if(!$('#nbSheet').hidden)renderNotebook();
 };
-$('#foldMode').onclick=()=>{if(fsManage&&!fsKey){$('#foldSheet').hidden=true;afterSheet();return;}fsManage=!fsManage;fsDelId=null;renderFolderSheet();};
+$('#foldMode').onclick=()=>{if(fsManage&&!fsKeys.length){$('#foldSheet').hidden=true;afterSheet();return;}fsManage=!fsManage;fsDelId=null;renderFolderSheet();};
 $('#nmFold').onclick=()=>{if(note)openFolderPicker(note.key);};
+
+/* ---------- chon nhieu ghi chu (giu lau) ---------- */
+const nbSel=new Set();let nbSelOn=false,nbDelArm=0;
+function nbSelReset(){nbSel.clear();nbSelOn=false;nbSelRefresh();}
+function nbSelToggle(key,add){
+  if(add)nbSel.add(key);else if(nbSel.has(key))nbSel.delete(key);else nbSel.add(key);
+  nbSelOn=nbSel.size>0;nbSelRefresh();
+}
+function nbSelRefresh(){
+  const sh=$('#nbSheet');if(!sh)return;
+  const present=new Set([...sh.querySelectorAll('[data-sk]')].map(e=>e.dataset.sk));
+  [...nbSel].forEach(k=>{if(!present.has(k))nbSel.delete(k);});nbSelOn=nbSel.size>0;
+  sh.classList.toggle('nbsel',nbSelOn);
+  sh.querySelectorAll('[data-sk]').forEach(e=>e.classList.toggle('sel',nbSel.has(e.dataset.sk)));
+  $('#nbSelBar').hidden=!nbSelOn;$('#nbFab').hidden=nbSelOn;
+  const nNotes=[...nbSel].filter(k=>!k.startsWith('f:')).length;
+  $('#nbSelN').textContent=`Đã chọn ${nbSel.size}`;
+  $('#nbSelMove').disabled=nNotes===0;
+  if(!nbDelArm)$('#nbSelDel').textContent='Xóa';
+}
+function nbPress(el,key,onTap){
+  let tm=0,sx=0,sy=0,fired=false;
+  el.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;fired=false;sx=e.clientX;sy=e.clientY;clearTimeout(tm);tm=setTimeout(()=>{fired=true;nbSelToggle(key,true);},450);});
+  const cancel=()=>clearTimeout(tm);
+  el.addEventListener('pointermove',e=>{if(Math.abs(e.clientX-sx)+Math.abs(e.clientY-sy)>12)cancel();});
+  el.addEventListener('pointerup',cancel);el.addEventListener('pointercancel',cancel);el.addEventListener('pointerleave',cancel);
+  el.addEventListener('contextmenu',e=>{e.preventDefault();if(!nbSelOn){fired=true;nbSelToggle(key,true);}});
+  el.onclick=()=>{if(fired){fired=false;return;}if(nbSelOn){nbSelToggle(key);return;}onTap();};
+}
+function deleteNoteKey(key){
+  const d=S.meta[key];if(!d)return;
+  delete S.meta[key];Store.save(key,null);Store.save('vni'+key.slice(2),null);thumbs.delete(key);
+  const t=TABS.find(x=>x.k==='note'&&x.key===key&&x.id!==ACT);if(t)closeTab(t.id);
+}
+$('#nbSelX').onclick=nbSelReset;
+$('#nbSelAll').onclick=()=>{document.querySelectorAll('#nbSheet [data-sk]').forEach(e=>nbSel.add(e.dataset.sk));nbSelOn=nbSel.size>0;nbSelRefresh();};
+$('#nbSelMove').onclick=()=>{const keys=[...nbSel].filter(k=>!k.startsWith('f:'));if(!keys.length){toast('Hãy chọn ghi chú để di chuyển.');return;}openFolderPicker(keys);};
+$('#nbSelDel').onclick=()=>{
+  const b=$('#nbSelDel');
+  if(!nbDelArm){nbDelArm=setTimeout(()=>{nbDelArm=0;nbSelRefresh();},3500);b.textContent='Chạm lần nữa để xóa';return;}
+  clearTimeout(nbDelArm);nbDelArm=0;
+  const notes=[...nbSel].filter(k=>!k.startsWith('f:')),folds=[...nbSel].filter(k=>k.startsWith('f:')).map(k=>k.slice(2));
+  notes.forEach(deleteNoteKey);folds.forEach(id=>{if(folderById(id))deleteFolder(id);});
+  nbSel.clear();nbSelOn=false;refreshMeta();nbSelRefresh();tabsSave();renderTabs();
+  toast(`Đã xóa ${notes.length?notes.length+' ghi chú':''}${notes.length&&folds.length?' và ':''}${folds.length?folds.length+' thư mục (ghi chú trong thư mục được giữ lại)':''}.`);
+};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&nbSelOn&&$('#foldSheet').hidden)nbSelReset();});
 
 /* so suy ngam: menu va nut tao nhanh */
 let nbMenuOpen=false;
