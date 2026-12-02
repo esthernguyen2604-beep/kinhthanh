@@ -511,6 +511,19 @@ body.nbtab #nbSheet{padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))
 #nbSelN{flex:1;font:600 15px var(--f-ui);white-space:nowrap}
 #nbSelBar .btn{min-height:44px}
 .nbc,.foldtile{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+/* danh dau da doc hang loat */
+.bkwrap{display:flex;align-items:center;gap:6px}
+.bkwrap .bkrow{flex:1;min-width:0}
+.bkcheck{flex:none;width:28px;height:28px;border-radius:50%;border:2px solid var(--muted);background:var(--paper);color:var(--on-accent);font:700 14px/1 var(--f-ui);display:grid;place-items:center;cursor:pointer;padding:0}
+.bkcheck.all{background:var(--accent);border-color:var(--accent)}
+.bkcheck.part{border-color:var(--accent);color:var(--accent)}
+.bksec{display:flex;align-items:center;justify-content:space-between}
+.bksec .btn{min-height:32px}
+.chc.bsel{box-shadow:inset 0 0 0 3px var(--gilt)}
+#bkBar{position:fixed;left:0;right:0;bottom:0;z-index:9;display:flex;align-items:center;gap:8px;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));background:var(--panel);border-top:1px solid var(--line);box-shadow:var(--shadow)}
+#bkBarN{flex:1;font:600 15px var(--f-ui);white-space:nowrap}
+#bkBar .btn{min-height:44px}
+#booksSheet.bulk{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
 /* mau giao dien: dai cuon ngang */
 .themes{display:flex!important;overflow-x:auto;gap:10px;padding:2px 2px 8px;scroll-snap-type:x proximity;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
 .themes .tht{flex:0 0 76px;scroll-snap-align:start}
@@ -681,8 +694,14 @@ body.kbmode #penbar{display:none}
 
 <div class="sheet" id="booksSheet" hidden>
   <div class="card" role="dialog" aria-modal="true" aria-labelledby="booksTitle">
-    <div class="cardhead"><div style="display:flex;align-items:center;gap:8px;min-width:0"><button type="button" class="btn iconbtn ghost" data-close id="bkBack" aria-label="Đóng mục lục"></button><div><h2 id="booksTitle">Mục lục</h2><div class="sub">Chạm tên sách để chọn chương. Ô màu: chương đã đọc. Chấm vàng: có ghi chú.</div></div></div></div>
+    <div class="cardhead"><div style="display:flex;align-items:center;gap:8px;min-width:0"><button type="button" class="btn iconbtn ghost" data-close id="bkBack" aria-label="Đóng mục lục"></button><div><h2 id="booksTitle">Mục lục</h2><div class="sub">Chạm tên sách để chọn chương. Ô màu: chương đã đọc. Chấm vàng: có ghi chú.</div></div></div><button type="button" class="btn" id="bkBulk">Chọn nhiều</button></div>
     <div id="booksBody"></div>
+    <div id="bkBar" hidden role="toolbar" aria-label="Đánh dấu đã đọc hàng loạt">
+      <span id="bkBarN"></span>
+      <button type="button" class="btn primary" id="bkRead">Đã đọc</button>
+      <button type="button" class="btn" id="bkUnread">Chưa đọc</button>
+      <button type="button" class="btn iconbtn ghost" id="bkCancel" aria-label="Bỏ chọn">✕</button>
+    </div>
   </div>
 </div>
 
@@ -1743,21 +1762,47 @@ function renderProgress(){
 /* ---------- book picker ---------- */
 let pickB=null,bkScroll=false;
 function notedChapters(){const set=new Set();for(const k in S.meta){const d=S.meta[k];const b=bookOf(d);if(b<0)continue;if(d.kind==='vn'||(d.kind==='pg'&&(inkSum(d)||(d.tags||[]).length)))set.add(b+':'+d.c);}return set;}
+const bkSel=new Set();let bkBulk=false;
+const bkKeys=b=>Array.from({length:VC[b].length},(_,i)=>b+':'+(i+1));
+function bkRerender(){const sh=$('#booksSheet');const st=sh.scrollTop;renderBooks();sh.scrollTop=st;bkBarUpdate();}
+function bkBarUpdate(){
+  const bar=$('#bkBar');if(!bar)return;bar.hidden=!bkBulk;$('#booksSheet').classList.toggle('bulk',bkBulk);
+  $('#bkBulk').textContent=bkBulk?'Xong':'Chọn nhiều';
+  $('#bkBarN').textContent=`Đã chọn ${bkSel.size} chương`;
+  $('#bkRead').disabled=$('#bkUnread').disabled=bkSel.size===0;
+}
 function renderBooks(){
   const body=$('#booksBody');body.textContent='';const noted=notedChapters();
-  const list=mk('div','bklist');let openRow=null;
+  const list=mk('div','bklist'+(bkBulk?' bulk':''));let openRow=null;
   for(let b=0;b<66;b++){
-    if(b===0||b===39)list.append(mk('div','bksec',b===0?'Cựu Ước':'Tân Ước'));
+    if(b===0||b===39){
+      const h=mk('div','bksec');h.append(mk('span','',b===0?'Cựu Ước':'Tân Ước'));
+      if(bkBulk){
+        const keys=[];for(let x=(b===0?0:39);x<(b===0?39:66);x++)keys.push(...bkKeys(x));
+        const all=keys.every(k=>bkSel.has(k));
+        const bt=mk('button','btn ghost',all?'Bỏ chọn':'Chọn hết');bt.type='button';bt.onclick=()=>{keys.forEach(k=>all?bkSel.delete(k):bkSel.add(k));bkRerender();};h.append(bt);
+      }
+      list.append(h);
+    }
     const n=VC[b].length;let rd=0;for(let c=1;c<=n;c++)if(S.read[chKey(b,c)])rd++;
+    const wrap=mk('div','bkwrap');
+    if(bkBulk){
+      const keys=bkKeys(b);const cnt=keys.filter(k=>bkSel.has(k)).length;
+      const cb=mk('button','bkcheck'+(cnt===n?' all':cnt?' part':''),cnt===n?'✓':cnt?'–':'');cb.type='button';cb.setAttribute('aria-label','Chọn cả sách '+BOOKS[b][1]);
+      cb.onclick=()=>{keys.forEach(k=>cnt===n?bkSel.delete(k):bkSel.add(k));bkRerender();};wrap.append(cb);
+    }
     const row=mk('button','bkrow'+(b===S.b?' cur':''));row.type='button';row.setAttribute('aria-expanded',pickB===b?'true':'false');
     row.append(mk('span','',BOOKS[b][1]),mk('small','',rd?`${rd}/${n}`:`${n}`));
-    row.onclick=()=>{pickB=pickB===b?null:b;bkScroll=pickB!=null;renderBooks();};
-    list.append(row);
+    row.onclick=()=>{pickB=pickB===b?null:b;bkScroll=pickB!=null&&!bkBulk;if(bkBulk)bkRerender();else renderBooks();};
+    wrap.append(row);list.append(wrap);
     if(pickB===b){
       openRow=row;const g=mk('div','chgrid five');
       for(let c=1;c<=n;c++){
-        const cls='chc'+(S.read[chKey(b,c)]?' read':'')+(noted.has(b+':'+c)?' noted':'')+(b===S.b&&c===S.c?' cur':'');
-        const cb=mk('button',cls,String(c));cb.type='button';cb.setAttribute('aria-label',refCh(b,c));cb.onclick=()=>{closeSheets();go(b,c);};g.append(cb);
+        const k=b+':'+c;
+        const cls='chc'+(S.read[chKey(b,c)]?' read':'')+(noted.has(b+':'+c)?' noted':'')+(b===S.b&&c===S.c?' cur':'')+(bkBulk&&bkSel.has(k)?' bsel':'');
+        const cb=mk('button',cls,String(c));cb.type='button';cb.setAttribute('aria-label',refCh(b,c));
+        cb.onclick=()=>{if(bkBulk){if(bkSel.has(k))bkSel.delete(k);else bkSel.add(k);bkRerender();return;}closeSheets();go(b,c);};
+        g.append(cb);
       }
       list.append(g);
     }
@@ -1765,6 +1810,18 @@ function renderBooks(){
   body.append(list);
   if(bkScroll&&openRow){const r=openRow;bkScroll=false;requestAnimationFrame(()=>{try{r.scrollIntoView({block:'start'});}catch(e){}});}
 }
+function bulkRead(on){
+  if(!Store.ready||!Store.isLoaded('progress')){toast('Đang tải tiến độ đọc, bạn thử lại sau giây lát.');return;}
+  const r=Object.assign({},S.read);let n=0;const today=todayISO();
+  bkSel.forEach(k=>{const [b,c]=k.split(':').map(Number);const key=chKey(b,c);if(on){if(!r[key]){r[key]=today;n++;}}else if(r[key]){delete r[key];n++;}});
+  S.read=r;Store.save('progress',{kind:'progress',read:r,updated:Date.now()});
+  const total=bkSel.size;bkSel.clear();bkBulk=false;refreshProgress();renderBooks();bkBarUpdate();
+  toast(on?`Đã đánh dấu đọc ${total} chương${n<total?` (${total-n} chương đã đọc từ trước)`:''}.`:`Đã bỏ đánh dấu ${n} chương.`);
+}
+$('#bkBulk').onclick=()=>{bkBulk=!bkBulk;bkSel.clear();bkRerender();};
+$('#bkRead').onclick=()=>bulkRead(true);
+$('#bkUnread').onclick=()=>bulkRead(false);
+$('#bkCancel').onclick=()=>{bkBulk=false;bkSel.clear();bkRerender();};
 
 /* ---------- tags ---------- */
 function saveTags(){Store.save('tags',{kind:'tags',list:S.tags,updated:Date.now()});}
@@ -2350,7 +2407,7 @@ const trSel=$('#trSel');
 trSel.onchange=()=>{S.tr=trSel.value;renderChapter(true);};
 $('#prevBtn').onclick=$('#prev2').onclick=()=>{const p=prevOf(S.b,S.c);if(p)go(p[0],p[1]);};
 $('#nextBtn').onclick=$('#next2').onclick=()=>{const n=nextOf(S.b,S.c);if(n)go(n[0],n[1]);};
-$('#chapBtn').onclick=()=>{pickB=S.b;bkScroll=true;renderBooks();showSheet('booksSheet');requestAnimationFrame(()=>{const el=document.querySelector('#booksBody .bkrow[aria-expanded="true"]');if(el)el.scrollIntoView({block:'start'});});};
+$('#chapBtn').onclick=()=>{pickB=S.b;bkScroll=true;bkBulk=false;bkSel.clear();renderBooks();bkBarUpdate();showSheet('booksSheet');requestAnimationFrame(()=>{const el=document.querySelector('#booksBody .bkrow[aria-expanded="true"]');if(el)el.scrollIntoView({block:'start'});});};
 $('#bkBack').innerHTML=IC.left;
 const IC_BOOK='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 3.5h10.5a1.5 1.5 0 0 1 1.5 1.5v14a1.5 1.5 0 0 1-1.5 1.5H7zM7 3.5v17M4.5 7.5H7M4.5 12H7M4.5 16.5H7M11 8.5h5M11 12h5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path class="slash" d="M3.5 3.5l17 17" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>';
 const IC_MORE='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="8" cy="12" r="1.25" fill="currentColor"/><circle cx="12" cy="12" r="1.25" fill="currentColor"/><circle cx="16" cy="12" r="1.25" fill="currentColor"/></svg>';
@@ -2551,7 +2608,7 @@ $('#bkFile').onchange=async e=>{
   };
   row.append(yes,no);box.append(row);
 };
-const APP_VERSION='2026-12-02.1010';
+const APP_VERSION='2026-12-02.1013';
 $('#updBtn').onclick=async()=>{
   const b=$('#updBtn');b.disabled=true;
   try{
