@@ -524,6 +524,21 @@ body.nbtab #nbSheet{padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))
 #bkBarN{flex:1;font:600 15px var(--f-ui);white-space:nowrap}
 #bkBar .btn{min-height:44px}
 #booksSheet.bulk{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+/* chu va dong: gom 1 muc */
+#txBox>summary{gap:10px}
+#txBox>summary small{margin-left:auto;margin-right:6px;font:400 12px var(--f-ui);color:var(--muted);text-transform:none;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#txBox .lbl{margin:10px 0 6px}
+#txBox>summary.lbl{margin:0}
+.txdemo{padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink)}
+.fp-head{width:100%;min-height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;border-radius:12px;border:1px solid var(--accent);background:var(--paper);color:var(--ink);font-size:17px;cursor:pointer}
+.fp-list{margin-top:6px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--paper)}
+.fp-item{display:block;width:100%;text-align:left;padding:9px 14px;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.fp-item:last-child{border-bottom:0}
+.fp-item b{display:block;font-size:13px;font-weight:600;color:var(--muted);font-family:var(--f-ui)}
+.fp-item span{display:block;font-size:17px;line-height:1.4}
+.fp-item[aria-pressed="true"]{background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.navgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.navgrid .btn{min-height:42px;padding:0 8px;font-size:13px;justify-content:center;white-space:normal;line-height:1.2}
 /* mau giao dien: dai cuon ngang */
 .themes{display:flex!important;overflow-x:auto;gap:10px;padding:2px 2px 8px;scroll-snap-type:x proximity;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
 .themes .tht{flex:0 0 76px;scroll-snap-align:start}
@@ -798,11 +813,15 @@ body.kbmode #penbar{display:none}
         </div>
         <span class="status" id="status" role="status" style="margin-top:8px"><i></i><span id="statusText">Đang kết nối…</span></span>
       </div>
-      <div><h3 class="lbl">Cỡ chữ</h3><div class="sizeset"><button type="button" id="fsDown" aria-label="Chữ nhỏ hơn" style="font-size:16px">A</button><span id="fsVal" class="tnum"></span><button type="button" id="fsUp" aria-label="Chữ lớn hơn" style="font-size:26px">A</button></div></div>
-      <div><h3 class="lbl">Giãn dòng</h3><div class="lhrow" id="lhRow"></div></div>
-      <div><h3 class="lbl">Kiểu chữ</h3><div class="fontrow" id="fontRow"></div></div>
+      <details id="txBox" class="setdet"><summary class="lbl"><span>Chữ và dòng</span><small id="txSum"></small></summary>
+        <div id="txDemo" class="txdemo"></div>
+        <h3 class="lbl">Cỡ chữ</h3><div class="sizeset"><button type="button" id="fsDown" aria-label="Chữ nhỏ hơn" style="font-size:16px">A</button><span id="fsVal" class="tnum"></span><button type="button" id="fsUp" aria-label="Chữ lớn hơn" style="font-size:26px">A</button></div>
+        <h3 class="lbl">Giãn dòng</h3><div class="lhrow" id="lhRow"></div>
+        <h3 class="lbl">Kiểu chữ</h3><div class="fp" id="fontRow"></div>
+        <h3 class="lbl">Dòng kẻ ghi chú</h3><div class="lhrow" id="npSpRow" style="grid-template-columns:repeat(4,minmax(0,1fr))"></div>
+        <p class="hint" style="margin-top:6px">Khoảng cách dòng của trang ghi chú. Chữ gõ cũng xuống dòng theo.</p>
+      </details>
       <div><h3 class="lbl">Màu giao diện</h3><div class="themes" id="themeRow"></div></div>
-      <div><h3 class="lbl">Dòng kẻ ghi chú</h3><div class="lhrow" id="npSpRow" style="grid-template-columns:repeat(4,minmax(0,1fr))"></div><p class="hint" style="margin-top:6px">Khoảng cách dòng của trang ghi chú. Chữ gõ cũng xuống dòng theo.</p></div>
       <div><h3 class="lbl">Trang này</h3>
         <div class="lhrow" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button type="button" id="setTags">Gắn thẻ cho trang</button><button type="button" id="setExt">Mở ở bản khác</button></div>
       </div>
@@ -2433,13 +2452,22 @@ function setTypo(patch){
   renderSettings();
 }
 function lhIcon(gap){let l='';for(let i=0;i<3;i++)l+=`<path d="M3 ${6+i*gap}h14" />`;return `<svg viewBox="0 0 20 24" width="20" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">${l}</svg>`;}
+let fontOpen=false;const FP_DEMO='Ban đầu Đức Chúa Trời dựng nên trời đất.';
 function renderSettings(){
   const t=S.typo;$('#fsVal').textContent='Cỡ '+t.fs;
   $('#fsDown').disabled=t.fs<=FS_MIN;$('#fsUp').disabled=t.fs>=FS_MAX;
   const lh=$('#lhRow');lh.textContent='';
   [['gon',3.2],['vua',4.6],['rong',6.2]].forEach(([k,gap])=>{const b=mk('button');b.type='button';b.setAttribute('aria-pressed',t.lh===k?'true':'false');b.innerHTML=lhIcon(gap);b.append(document.createTextNode(LHS[k].name));b.onclick=()=>setTypo({lh:k});lh.append(b);});
   const fr=$('#fontRow');fr.textContent='';
-  Object.keys(FONTS).forEach(k=>{const b=mk('button');b.type='button';b.setAttribute('aria-pressed',t.ff===k?'true':'false');b.style.fontFamily=FONTS[k].css;b.textContent=FONTS[k].name;b.onclick=()=>setTypo({ff:k});fr.append(b);});
+  {const cf=FONTS[t.ff]||FONTS.literata;
+   const hd=mk('button','fp-head');hd.type='button';hd.setAttribute('aria-expanded',fontOpen?'true':'false');hd.style.fontFamily=cf.css;hd.append(mk('span','',cf.name),mk('span','fp-car',fontOpen?'▴':'▾'));
+   hd.onclick=()=>{fontOpen=!fontOpen;renderSettings();};fr.append(hd);
+   if(fontOpen){const ls=mk('div','fp-list');
+     Object.keys(FONTS).forEach(k=>{const b=mk('button','fp-item');b.type='button';b.setAttribute('aria-pressed',t.ff===k?'true':'false');b.style.fontFamily=FONTS[k].css;
+       b.append(mk('b','',FONTS[k].name),mk('span','',FP_DEMO));b.onclick=()=>{fontOpen=false;setTypo({ff:k});};ls.append(b);});
+     fr.append(ls);}}
+  {const cf=FONTS[t.ff]||FONTS.literata,dm=$('#txDemo');dm.style.fontFamily=cf.css;dm.style.fontSize=Math.min(t.fs,26)+'px';dm.style.lineHeight=String((LHS[t.lh]||LHS.vua).r);dm.textContent=FP_DEMO+' Chúa là Đấng chăn giữ tôi, tôi sẽ không thiếu thốn gì.';
+   $('#txSum').textContent=`${cf.name} · Cỡ ${t.fs} · ${(LHS[t.lh]||LHS.vua).name}`;}
   const th=$('#themeRow');const keepX=th.scrollLeft;th.textContent='';
   PTHEMES.forEach(p=>{
     const b=mk('button','tht');b.type='button';b.setAttribute('aria-pressed',S.theme===p.id?'true':'false');
@@ -2608,7 +2636,7 @@ $('#bkFile').onchange=async e=>{
   };
   row.append(yes,no);box.append(row);
 };
-const APP_VERSION='2026-12-02.1013';
+const APP_VERSION='2026-12-02.1018';
 $('#updBtn').onclick=async()=>{
   const b=$('#updBtn');b.disabled=true;
   try{
