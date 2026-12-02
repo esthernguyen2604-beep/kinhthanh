@@ -1513,7 +1513,11 @@ const PTHEMES=[
 const PTMAP=Object.fromEntries(PTHEMES.map(t=>[t.id,t]));
 const THEME_VARS=['--bg','--paper','--panel','--ink','--line','--rule','--muted','--gilt','--accent','--on-accent','--chip','--danger','--ok','--scrim','--shadow','--ink-filter','--hl-blend','--hl-op','color-scheme'];
 S.theme=PTMAP[LS.get('ptheme','auto')]?LS.get('ptheme','auto'):'auto';
+function syncBar(){try{let m=document.querySelector('meta[name="theme-color"]');if(!m){m=document.createElement('meta');m.name='theme-color';document.head.append(m);}const c=getComputedStyle(paper).backgroundColor;if(c&&c!=='rgba(0, 0, 0, 0)')m.content=c;}catch(e){}}
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>requestAnimationFrame(syncBar));}catch(e){}
+setTimeout(syncBar,0);setTimeout(syncBar,800);
 function applyTheme(id){
+  requestAnimationFrame(syncBar);
   const t=PTMAP[id]||PTMAP.auto;S.theme=t.id;LS.set('ptheme',t.id);
   const st=document.documentElement.style;
   THEME_VARS.forEach(v=>{st.removeProperty(v);paper.style.removeProperty(v);});
@@ -2636,7 +2640,7 @@ $('#bkFile').onchange=async e=>{
   };
   row.append(yes,no);box.append(row);
 };
-const APP_VERSION='2026-12-02.1022';
+const APP_VERSION='2026-12-02.1027';
 $('#updBtn').onclick=async()=>{
   const b=$('#updBtn');b.disabled=true;
   try{
