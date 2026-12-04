@@ -1505,7 +1505,8 @@ const FONTS={
   bevn:{name:'Be Vietnam Pro',css:'"Be Vietnam Pro","Segoe UI",system-ui,sans-serif',face:'Be Vietnam Pro'}
 };
 const LHS={gon:{name:'Gọn',r:1.5},vua:{name:'Vừa',r:1.8},rong:{name:'Rộng',r:2.1}};
-const FS_MIN=16,FS_MAX=32,FS_STEP=2;
+const FS_MIN=16,FS_MAX=56,FS_STEP=2;
+const fsUpTo=f=>Math.min(FS_MAX,f+(f>=32?4:FS_STEP)),fsDownTo=f=>Math.max(FS_MIN,f-(f>32?4:FS_STEP));
 const DEF_TYPO={fs:20,lh:'vua',ff:'literata',lay:'w'};
 const curLay=()=>window.innerWidth<700?'f':'w';
 const globalEff=()=>Object.assign({},S.typo,{lay:curLay()});
@@ -2507,7 +2508,7 @@ function renderSettings(){
      Object.keys(FONTS).forEach(k=>{const b=mk('button','fp-item');b.type='button';b.setAttribute('aria-pressed',t.ff===k?'true':'false');b.style.fontFamily=FONTS[k].css;
        b.append(mk('b','',FONTS[k].name),mk('span','',FP_DEMO));b.onclick=()=>{fontOpen=false;setTypo({ff:k});};ls.append(b);});
      fr.append(ls);}}
-  {const cf=FONTS[t.ff]||FONTS.literata,dm=$('#txDemo');dm.style.fontFamily=cf.css;dm.style.fontSize=Math.min(t.fs,26)+'px';dm.style.lineHeight=String((LHS[t.lh]||LHS.vua).r);dm.textContent=FP_DEMO+' Chúa là Đấng chăn giữ tôi, tôi sẽ không thiếu thốn gì.';
+  {const cf=FONTS[t.ff]||FONTS.literata,dm=$('#txDemo');dm.style.fontFamily=cf.css;dm.style.fontSize=Math.min(t.fs,40)+'px';dm.style.lineHeight=String((LHS[t.lh]||LHS.vua).r);dm.textContent=FP_DEMO+' Chúa là Đấng chăn giữ tôi, tôi sẽ không thiếu thốn gì.';
    $('#txSum').textContent=`${cf.name} · Cỡ ${t.fs} · ${(LHS[t.lh]||LHS.vua).name}`;}
   const th=$('#themeRow');const keepX=th.scrollLeft;th.textContent='';
   PTHEMES.forEach(p=>{
@@ -2677,7 +2678,7 @@ $('#bkFile').onchange=async e=>{
   };
   row.append(yes,no);box.append(row);
 };
-const APP_VERSION='2026-12-02.1051';
+const APP_VERSION='2026-12-04.0932';
 $('#updBtn').onclick=async()=>{
   const b=$('#updBtn');b.disabled=true;
   try{
@@ -2702,8 +2703,8 @@ function renderInstallHint(){
   if(ios){h.hidden=false;h.textContent='Để cài trên iPhone/iPad: mở bằng Safari, bấm nút Chia sẻ, chọn “Thêm vào Màn hình chính”.';}
   else h.hidden=true;
 }
-$('#fsDown').onclick=()=>setTypo({fs:S.typo.fs-FS_STEP});
-$('#fsUp').onclick=()=>setTypo({fs:S.typo.fs+FS_STEP});
+$('#fsDown').onclick=()=>setTypo({fs:fsDownTo(S.typo.fs)});
+$('#fsUp').onclick=()=>setTypo({fs:fsUpTo(S.typo.fs)});
 $('#moreBtn').onclick=()=>{renderSettings();showSheet('setSheet');};
 $('#setTags').onclick=()=>{closeSheets();openPageTags();};
 $('#setExt').onclick=()=>{closeSheets();openExt($('#moreBtn'));};
