@@ -542,6 +542,10 @@ body.nbtab #nbSheet{padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))
 #bkBarN{flex:1;font:600 15px var(--f-ui);white-space:nowrap}
 #bkBar .btn{min-height:44px}
 #booksSheet.bulk{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+/* mau the */
+.swt{flex:none;width:30px;height:30px;border-radius:50%;border:2px solid var(--paper);box-shadow:0 0 0 1px var(--line);cursor:pointer;padding:0}
+.swt.cur{box-shadow:0 0 0 2px var(--ink)}
+.swrow{display:flex;flex-wrap:wrap;gap:8px;padding:4px 2px 8px}
 /* so ca nhan: cac muc */
 .secbar{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:1 1 100%;width:100%;margin-bottom:4px;padding-bottom:2px}
 .secbar::-webkit-scrollbar{display:none}
@@ -913,6 +917,7 @@ body.kbmode #penbar{display:none}
       <button type="button" class="btn ghost" id="nbSelAll">Tất cả</button>
       <button type="button" class="btn" id="nbSelMove">Di chuyển</button>
       <button type="button" class="btn" id="nbSelTag">Gắn thẻ</button>
+      <button type="button" class="btn" id="nbSelConv"></button>
       <button type="button" class="btn danger" id="nbSelDel">Xóa</button>
       <button type="button" class="btn iconbtn ghost" id="nbSelX" aria-label="Thoát chế độ chọn">✕</button>
     </div>
@@ -1042,7 +1047,7 @@ const PENS={
   dq:{name:'Dạ quang',min:8,max:40,step:1,colors:HL_COLORS},
   tay:{name:'Tẩy',min:8,max:48,step:1,colors:null}
 };
-const TAG_HUES=[212,150,8,275,32,188,330,95];
+const TAG_HUES=[212,150,8,275,32,188,330,95,52,240,170,350];
 
 const IC={
   left:'<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -2207,7 +2212,7 @@ $('#noteDel').onclick=()=>{
 $('#noteDone').onclick=noteClose;
 
 /* ---------- notebook ---------- */
-let nbTag='all',nbEditing=false,nbConfirm=null,nbHlColor=null;
+let nbTag='all',nbEditing=false,nbConfirm=null,nbHlColor=null,nbColorFor=null;
 const NB_SECS=[['hw','Viết tay'],['vn','Suy ngẫm'],['kn','Kiến thức'],['sv','Đã lưu'],['hl','Tô màu']];
 let nbSec=(()=>{const v=LS.get('nbsec','vn');return NB_SECS.some(x=>x[0]===v)?v:'vn';})();
 const docsOf=kind=>Object.keys(S.meta).filter(k=>{const d=S.meta[k];return d&&d.kind===kind&&bookOf(d)>=0;}).map(k=>({k,d:S.meta[k],b:bookOf(S.meta[k])}));
@@ -2299,13 +2304,19 @@ function renderNotebook(){
     secTags.forEach(t=>{
       const row=mk('div','row');const inp=mk('input');inp.id='tagName_'+t.id;inp.value=t.name;inp.maxLength=40;inp.setAttribute('aria-label','Tên thẻ');
       inp.onchange=()=>{const v=inp.value.replace(/\s+/g,' ').trim().slice(0,40);if(!v){inp.value=t.name;return;}S.tags=S.tags.map(x=>x.id===t.id?Object.assign({},x,{name:v}):x);saveTags();refreshTags();};
-      row.append(smallTag(t),inp);
+      const dot=mk('button','swt cur');dot.type='button';dot.style.background=`hsl(${TAG_HUES[t.h%TAG_HUES.length]} 65% 52%)`;dot.setAttribute('aria-label','Đổi màu thẻ '+t.name);dot.title='Đổi màu';dot.onclick=()=>{nbColorFor=nbColorFor===t.id?null:t.id;renderNotebook();};
+      row.append(dot,inp);
+      if(nbColorFor===t.id){
+        const pal=mk('div','swrow');
+        TAG_HUES.forEach((h,i)=>{const sw=mk('button','swt'+(i===t.h%TAG_HUES.length?' cur':''));sw.type='button';sw.style.background=`hsl(${h} 65% 52%)`;sw.setAttribute('aria-label','Màu '+(i+1));sw.onclick=()=>{S.tags=S.tags.map(x=>x.id===t.id?Object.assign({},x,{h:i}):x);saveTags();nbColorFor=null;refreshTags();};pal.append(sw);});
+        edBox.append(row,pal);
+      }
       if(nbConfirm===t.id){
         const yes=mk('button','btn danger','Xóa thẻ');yes.type='button';yes.onclick=()=>{S.tags=S.tags.filter(x=>x.id!==t.id);if(nbTag===t.id)nbTag='all';nbConfirm=null;saveTags();refreshTags();};
         const no=mk('button','btn','Giữ lại');no.type='button';no.onclick=()=>{nbConfirm=null;renderNotebook();};
         row.append(mk('span','hint','Mục vẫn còn, chỉ bỏ thẻ.'),yes,no);
       }else{const del=mk('button','btn ghost','Xóa');del.type='button';del.onclick=()=>{nbConfirm=t.id;renderNotebook();};row.append(del);}
-      edBox.append(row);
+      if(!row.parentNode)edBox.append(row);
     });
     const form=mk('form','newtag');const ni=mk('input');ni.id='nbNewTag';ni.maxLength=40;ni.placeholder=`Thẻ mới cho ${secName}`;ni.autocomplete='off';ni.setAttribute('aria-label','Tên thẻ mới');
     const nb2=mk('button','btn','Thêm thẻ');nb2.type='submit';form.append(ni,nb2);
@@ -2727,7 +2738,7 @@ $('#bkFile').onchange=async e=>{
   };
   row.append(yes,no);box.append(row);
 };
-const APP_VERSION='2026-12-04.1058';
+const APP_VERSION='2026-12-04.1106';
 $('#updBtn').onclick=async()=>{
   const b=$('#updBtn');b.disabled=true;
   try{
@@ -3562,7 +3573,7 @@ function nbSelRefresh(){
   $('#nbSelBar').hidden=!nbSelOn;$('#nbFab').hidden=nbSelOn||nbSec!=='vn';
   const nNotes=[...nbSel].filter(k=>!k.startsWith('f:')).length;
   $('#nbSelN').textContent=`Đã chọn ${nbSel.size}`;
-  $('#nbSelMove').disabled=nNotes===0;$('#nbSelTag').disabled=nNotes===0;
+  $('#nbSelMove').disabled=nNotes===0;$('#nbSelTag').disabled=nNotes===0;{const cv=$('#nbSelConv');cv.hidden=!(nbSec==='vn'||nbSec==='kn');cv.textContent=nbSec==='vn'?'Sang Kiến thức':'Sang Suy ngẫm';cv.disabled=nNotes===0;}
   if(!nbDelArm)$('#nbSelDel').textContent='Xóa';
 }
 function nbPress(el,key,onTap){
@@ -3582,6 +3593,37 @@ function deleteNoteKey(key){
 $('#nbSelX').onclick=nbSelReset;
 $('#nbSelAll').onclick=()=>{document.querySelectorAll('#nbSheet [data-sk]').forEach(e=>nbSel.add(e.dataset.sk));nbSelOn=nbSel.size>0;nbSelRefresh();};
 $('#nbSelMove').onclick=()=>{const keys=[...nbSel].filter(k=>!k.startsWith('f:'));if(!keys.length){toast('Hãy chọn ghi chú để di chuyển.');return;}openFolderPicker(keys);};
+function nbConvert(){
+  if(!Store.ready||!Store.isLoaded('meta')){toast('Đang tải dữ liệu, bạn thử lại sau giây lát.');return;}
+  const keys=[...nbSel].filter(k=>!k.startsWith('f:'));let ok=0,skip=0;const now=Date.now();
+  if(nbSec==='vn'){
+    keys.forEach(k=>{
+      const d=S.meta[k];if(!d||d.kind!=='vn'){skip++;return;}
+      const refs=noteRefs(d);const body=[String(d.title||'').trim(),String(d.text||'').trim()].filter(Boolean).join('\n');
+      if(!refs.length||+d.n>0||!body){skip++;return;}
+      const r=refs[0];let t=body;if(r.vs.length>1)t=`[${refVs(r.b,r.c,r.vs)}] `+t;
+      if(refs.length>1)t+=`\n(Xem thêm: ${refs.slice(1).map(x=>refVs(x.b,x.c,x.vs)).join('; ')})`;
+      const kk=knKey(r.b,r.c,r.vs[0]);const old=S.meta[kk];const items=(old&&Array.isArray(old.items)?old.items.slice():[]).concat([{id:rid(),t,u:now}]);
+      const nd={kind:'kn',b:BOOKS[r.b][0],bi:r.b,c:r.c,v:r.vs[0],items,updated:now};
+      if(old&&old.fid)nd.fid=old.fid;if(old&&Array.isArray(old.tags))nd.tags=old.tags;
+      S.meta[kk]=nd;Store.save(kk,nd);deleteNoteKey(k);ok++;
+    });
+  }else if(nbSec==='kn'){
+    keys.forEach(k=>{
+      const d=S.meta[k];if(!d||d.kind!=='kn'||!Array.isArray(d.items)){skip++;return;}
+      const text=d.items.map(x=>x.t).filter(Boolean).join('\n\n');if(!text.trim()){skip++;return;}
+      const b=bookOf(d);if(b<0){skip++;return;}
+      const nk=`vn:${BOOKS[b][0]}:${d.c}:${d.v}-${rid()}`;
+      const meta={kind:'vn',tags:[],text,title:'',n:0,ps:PADP.ps,created:now,updated:now,b:BOOKS[b][0],bi:b,c:d.c,v:d.v,vs:[d.v]};
+      S.meta[nk]=meta;Store.save(nk,meta);Store.save('vni'+nk.slice(2),{kind:'vni',strokes:[],updated:now});
+      delete S.meta[k];Store.save(k,null);ok++;
+    });
+  }
+  refreshMeta();knMarkers();nbSelReset();tabsSave();renderTabs();renderNotebook();
+  const to=nbSec==='vn'?'Kiến thức':'Suy ngẫm';
+  toast(ok?`Đã chuyển ${ok} mục sang ${to}.`+(skip?` ${skip} mục không chuyển được.`:''):`Không chuyển được. Mục cần có câu Kinh Thánh gốc, có chữ, và không có nét viết tay.`);
+}
+$('#nbSelConv').onclick=nbConvert;
 $('#nbSelTag').onclick=()=>{
   const keys=[...nbSel].filter(k=>!k.startsWith('f:'));if(!keys.length){toast('Hãy chọn mục để gắn thẻ.');return;}
   const sec=secOfKey(keys[0]);
