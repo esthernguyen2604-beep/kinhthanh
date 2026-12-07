@@ -542,6 +542,7 @@ body.nbtab #nbSheet{padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))
 #bkBarN{flex:1;font:600 15px var(--f-ui);white-space:nowrap}
 #bkBar .btn{min-height:44px}
 #booksSheet.bulk{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+#wideChip{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 14px);z-index:24;max-width:calc(100% - 24px);padding:10px 16px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);box-shadow:var(--shadow);font:600 13px var(--f-ui);cursor:pointer;white-space:nowrap}
 /* mau the */
 .swt{flex:none;width:30px;height:30px;border-radius:50%;border:2px solid var(--paper);box-shadow:0 0 0 1px var(--line);cursor:pointer;padding:0}
 .swt.cur{box-shadow:0 0 0 2px var(--ink)}
@@ -962,6 +963,7 @@ body.kbmode #penbar{display:none}
   <div class="extlist" id="npList"></div>
 </div>
 
+<button type="button" id="wideChip" hidden></button>
 <div class="selbar" id="selBar" role="toolbar" aria-label="Câu đang chọn" hidden>
   <div class="selrow"><span class="selref" id="selRef"></span><button type="button" class="btn iconbtn" id="selClear" aria-label="Bỏ chọn">✕</button></div>
   <div class="selmain">
@@ -1624,7 +1626,7 @@ async function renderChapter(keepScroll){
   flushInk();
   const token=++renderToken;S.inkReady=false;
   LS.set('pos',{tr:S.tr,b:S.b,c:S.c});tabSync();
-  applyTypo(globalEff());S.pageLock=false;
+  applyTypo(globalEff());S.pageLock=false;S.compactInk=false;updateWideChip();
   const tr=TRMAP[S.tr];
   $('#chapLabel').textContent=refCh(S.b,S.c);
   $('#pBook').textContent=tr.lang==='en'?BOOKS[S.b][2]:BOOKS[S.b][1];
@@ -1667,23 +1669,35 @@ async function loadInk(token){
   if(token!==renderToken)return;
   const strokes=d&&Array.isArray(d.strokes)?d.strokes:[];
   if(strokes.length){
-    const pt=cleanTypo(d.typo);S.pageLock=true;
+    const pt=cleanTypo(d.typo);
+    if(pt.lay==='w'&&curLay()==='f'&&!LS.get('wideink',false)){
+      /* trang viet tay tren may tinh bang: tren dien thoai chi hien chu to, an net viet de khong bi nho */
+      S.compactInk=true;S.pageLock=false;reader.setStrokes([]);S.inkReady=true;updateWideChip();renderPenHint();renderPagebar();return;
+    }
+    S.pageLock=true;
     if(!typoEq(pt,S.eff)){if(!(await reflow(pt,token)))return;}
   }
   reader.setStrokes(strokes);
-  S.inkReady=true;renderPenHint();renderPagebar();
+  S.inkReady=true;updateWideChip();renderPenHint();renderPagebar();
 }
 document.fonts&&document.fonts.addEventListener&&document.fonts.addEventListener('loadingdone',()=>{if(versesEl.childElementCount){measure();layoutScale();reader.render();}});
 
 /* ---------- ink saving ---------- */
 let inkPending=null,inkTimer=0;
+function updateWideChip(){
+  const c=$('#wideChip');if(!c)return;
+  if(S.compactInk){c.hidden=false;c.textContent='✎ Trang có nét viết tay · Xem bản rộng';}
+  else if(S.pageLock&&S.eff&&S.eff.lay==='w'&&curLay()==='f'){c.hidden=false;c.textContent='Về bản chữ to, gọn';}
+  else c.hidden=true;
+}
 function onReaderChange(){
+  if(S.compactInk)return;
   inkPending={tr:S.tr,b:S.b,c:S.c,strokes:reader.strokes.slice(),typo:Object.assign({},S.eff)};
   const lock=reader.strokes.length>0;if(lock!==S.pageLock){S.pageLock=lock;renderPagebar();}
   clearTimeout(inkTimer);inkTimer=setTimeout(flushInk,1200);
 }
 function flushInk(){
-  clearTimeout(inkTimer);const p=inkPending;inkPending=null;if(!p||!Store.ready)return;
+  clearTimeout(inkTimer);const p=inkPending;inkPending=null;if(!p||!Store.ready||S.compactInk)return;
   const key=inkKey(p.tr,p.b,p.c);const n=p.strokes.length;
   if(n){const doc={kind:'ink',tr:p.tr,b:BOOKS[p.b][0],c:p.c,typo:p.typo,strokes:p.strokes,updated:Date.now()};if(JSON.stringify(doc).length>250000)toast('Trang này đã gần hết chỗ lưu nét viết. Hãy viết tiếp sang trang ghi chú của câu.');Store.save(key,doc);}
   else Store.save(key,null);
@@ -2455,6 +2469,7 @@ $('#redoBtn').onclick=()=>active.doRedo();
 
 /* ---------- modes, sheets, wiring ---------- */
 function setMode(m){
+  if(m==='pen'&&S.compactInk){toast('Trang này có nét viết trên bản rộng. Bấm “Xem bản rộng” ở cuối màn hình rồi mới viết thêm, để nét cũ không bị mất.');m='read';}
   S.mode=m;document.body.classList.toggle('pen-on',m==='pen');syncZoomLock();
   $('#modeRead').setAttribute('aria-pressed',m==='read'?'true':'false');$('#modePen').setAttribute('aria-pressed',m==='pen'?'true':'false');
   $('#penSlot').hidden=m!=='pen';renderPenbar();
@@ -2738,7 +2753,7 @@ $('#bkFile').onchange=async e=>{
   };
   row.append(yes,no);box.append(row);
 };
-const APP_VERSION='2026-12-04.1106';
+const APP_VERSION='2026-12-07.1539';
 $('#updBtn').onclick=async()=>{
   const b=$('#updBtn');b.disabled=true;
   try{
@@ -2768,6 +2783,7 @@ $('#fsUp').onclick=()=>setTypo({fs:fsUpTo(S.typo.fs)});
 $('#moreBtn').onclick=()=>{renderSettings();showSheet('setSheet');};
 $('#setTags').onclick=()=>{closeSheets();openPageTags();};
 $('#setExt').onclick=()=>{closeSheets();openExt($('#moreBtn'));};
+$('#wideChip').onclick=()=>{LS.set('wideink',!LS.get('wideink',false));renderChapter(true);};
 $('#modeRead').onclick=()=>setMode('read');
 $('#modePen').onclick=()=>setMode('pen');
 $('#penDone').onclick=()=>setMode('read');
